@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, typecheck, test, and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/iot_scada
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: iot_scada
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d iot_scada"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.28.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: code/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: code
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        working-directory: code
+        run: pnpm lint
+
+      - name: Format check
+        working-directory: code
+        run: pnpm format:check
+
+      - name: Typecheck
+        working-directory: code
+        run: pnpm typecheck
+
+      - name: Apply database migrations
+        working-directory: code
+        run: pnpm db:migrate
+
+      - name: Run tests against PostgreSQL
+        working-directory: code
+        run: pnpm test
+
+      - name: Build
+        working-directory: code
+        run: pnpm build

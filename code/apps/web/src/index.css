@@ -1,0 +1,133 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Design tokens — base set */
+  --token-brand-primary: #0284c7;
+  --token-brand-hover: #0369a1;
+  --token-brand-solid: #0284c7;
+  --token-brand-solid-hover: #0369a1;
+  --token-on-brand: #ffffff;
+  --token-success: #16a34a;
+  --token-warning: #d97706;
+  --token-danger: #dc2626;
+
+  /* Design tokens — light theme set */
+  --token-bg-canvas: #f8fafc;
+  --token-bg-surface: #ffffff;
+  --token-bg-subtle: #f1f5f9;
+  --token-border-default: #e2e8f0;
+  --token-text-primary: #0f172a;
+  --token-text-secondary: #475569;
+  --token-text-muted: #94a3b8;
+  --token-brand-soft: #e0f2fe;
+  --token-brand-soft-foreground: #0284c7;
+  --token-danger-soft: #fee2e2;
+  --token-danger-soft-foreground: #dc2626;
+
+  /* shadcn/ui semantic variables */
+  --background: var(--token-bg-canvas);
+  --foreground: var(--token-text-primary);
+  --card: var(--token-bg-surface);
+  --card-foreground: var(--token-text-primary);
+  --popover: var(--token-bg-surface);
+  --popover-foreground: var(--token-text-primary);
+  --primary: var(--token-brand-solid);
+  --primary-foreground: var(--token-on-brand);
+  --secondary: var(--token-bg-subtle);
+  --secondary-foreground: var(--token-text-primary);
+  --muted: var(--token-bg-subtle);
+  --muted-foreground: var(--token-text-secondary);
+  --accent: var(--token-brand-soft);
+  --accent-foreground: var(--token-brand-soft-foreground);
+  --destructive: var(--token-danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--token-border-default);
+  --input: var(--token-border-default);
+  --ring: var(--token-brand-primary);
+
+  color-scheme: light;
+}
+
+.dark {
+  /* Design tokens — dark theme set */
+  --token-bg-canvas: #090e1a;
+  --token-bg-surface: #0f172a;
+  --token-bg-subtle: #1e293b;
+  --token-border-default: #334155;
+  --token-text-primary: #f8fafc;
+  --token-text-secondary: #cbd5e1;
+  --token-text-muted: #64748b;
+  --token-brand-primary: #38bdf8;
+  --token-brand-hover: #7dd3fc;
+  --token-brand-soft: #0c4a6e;
+  --token-brand-soft-foreground: #38bdf8;
+  --token-danger: #ef4444;
+  --token-danger-soft: #450a0a;
+  --token-danger-soft-foreground: #ef4444;
+
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans:
+    'Noto Sans SC', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+@theme inline {
+  --color-canvas: var(--token-bg-canvas);
+  --color-surface: var(--token-bg-surface);
+  --color-subtle: var(--token-bg-subtle);
+  --color-line: var(--token-border-default);
+  --color-ink: var(--token-text-primary);
+  --color-ink-secondary: var(--token-text-secondary);
+  --color-ink-muted: var(--token-text-muted);
+  --color-brand: var(--token-brand-primary);
+  --color-brand-hover: var(--token-brand-hover);
+  --color-brand-solid: var(--token-brand-solid);
+  --color-brand-solid-hover: var(--token-brand-solid-hover);
+  --color-brand-soft: var(--token-brand-soft);
+  --color-brand-soft-foreground: var(--token-brand-soft-foreground);
+  --color-danger: var(--token-danger);
+  --color-danger-soft: var(--token-danger-soft);
+  --color-danger-soft-foreground: var(--token-danger-soft-foreground);
+  --color-success: var(--token-success);
+  --color-warning: var(--token-warning);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    @apply bg-canvas text-ink antialiased;
+    margin: 0;
+  }
+}
