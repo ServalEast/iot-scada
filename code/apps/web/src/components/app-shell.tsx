@@ -1,9 +1,13 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { fetchMe, meQueryKey } from '@/lib/api';
+import { authClient } from '@/lib/auth-client';
+import { sessionQueryKey, useAuthSession } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import { SystemStatus } from './system-status';
 import { ThemeSwitcher } from './theme-switcher';
 
-const workspaceName = '城东污水处理站';
 const currentPageLabel = '成员与邀请';
 
 const navItems = [
@@ -20,6 +24,34 @@ const futureNavItems = [
 ] as const;
 
 export function AppShell() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const session = useAuthSession();
+  const meQuery = useQuery({
+    queryKey: meQueryKey,
+    queryFn: fetchMe,
+  });
+
+  const signOutMutation = useMutation({
+    mutationFn: async () => {
+      const result = await authClient.signOut();
+      if (result.error) {
+        throw new Error('退出登录失败，请稍后重试');
+      }
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(sessionQueryKey, null);
+      queryClient.removeQueries({ queryKey: meQueryKey });
+      navigate('/login', { replace: true });
+    },
+  });
+
+  const workspaceName = meQuery.data?.workspace.name ?? '加载中…';
+  const user = meQuery.data?.user ?? session.data?.user;
+  const displayName = user?.name ?? '';
+  const avatarInitial = displayName.trim().slice(0, 1) || '用';
+  const role = meQuery.data?.workspace.role;
+
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
       <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-surface">
@@ -98,15 +130,32 @@ export function AppShell() {
           </div>
           <div className="flex items-center gap-3">
             <ThemeSwitcher />
-            <div className="flex items-center gap-2" aria-label="当前用户">
+            <div className="flex items-center gap-2" aria-label="当前用户" title={user?.email}>
               <span
                 aria-hidden="true"
                 className="flex size-7 items-center justify-center rounded-full bg-subtle text-xs font-medium text-ink-secondary"
               >
-                访
+                {avatarInitial}
               </span>
-              <span className="text-xs font-medium text-ink">访客</span>
+              <span className="flex flex-col leading-tight">
+                <span className="text-xs font-medium text-ink">{displayName}</span>
+                {role ? <span className="text-[11px] text-ink-muted">{role}</span> : null}
+              </span>
             </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={signOutMutation.isPending}
+              onClick={() => signOutMutation.mutate()}
+            >
+              {signOutMutation.isPending ? '退出中…' : '退出登录'}
+            </Button>
+            {signOutMutation.error ? (
+              <span role="alert" className="text-xs text-danger">
+                {signOutMutation.error.message}
+              </span>
+            ) : null}
           </div>
         </header>
 

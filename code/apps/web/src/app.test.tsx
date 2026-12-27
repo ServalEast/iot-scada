@@ -1,41 +1,17 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import App from '@/app';
-import { ThemeProvider } from '@/components/theme-provider';
-import { installMatchMedia } from '@/test/match-media';
-
-function stubHealthFetch(status: 'ok' | 'error') {
-  const healthy = status === 'ok';
-  const fetchMock = vi.fn(
-    async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      new Response(JSON.stringify({ status, database: healthy ? 'up' : 'down' }), {
-        status: healthy ? 200 : 503,
-        headers: { 'content-type': 'application/json' },
-      }),
-  );
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
-}
-
-function renderApp() {
-  return render(
-    <ThemeProvider>
-      <App />
-    </ThemeProvider>,
-  );
-}
+import { renderApp, requestsTo } from '@/test/app-harness';
 
 describe('App Shell', () => {
-  it('renders the Simplified Chinese shell and reports PostgreSQL health through the typed API client', async () => {
-    installMatchMedia(false);
-    const fetchMock = stubHealthFetch('ok');
+  it('renders the Simplified Chinese shell with the authenticated User and reports PostgreSQL health', async () => {
+    const { stub } = renderApp({ signedIn: true, route: '/' });
 
-    renderApp();
-
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '成员与邀请' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('iot-scada')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: '成员与邀请' })).toBeInTheDocument();
-    expect(screen.getByText('城东污水处理站 / 成员与邀请')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /城东污水处理站/ })).toBeInTheDocument();
+    expect(await screen.findAllByText('默认 Workspace / 成员与邀请')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /默认 Workspace/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '+ 新建 Workspace' })).toBeInTheDocument();
 
     const nav = screen.getByRole('navigation', { name: '主导航' });
@@ -52,24 +28,28 @@ describe('App Shell', () => {
       'aria-pressed',
       'true',
     );
-    expect(screen.getByText('访客')).toBeInTheDocument();
+
+    const userChip = screen.getByLabelText('当前用户');
+    expect(within(userChip).getByText('林工')).toBeInTheDocument();
+    expect(within(userChip).getByText('Owner')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '退出登录' })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent('数据库已连接');
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [input] = fetchMock.mock.calls[0] ?? [];
-    const url =
-      typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
-    expect(url).toContain('/api/health');
+    expect(requestsTo(stub.requests, 'GET', '/api/me')).toHaveLength(1);
+    expect(requestsTo(stub.requests, 'GET', '/api/health')).toHaveLength(1);
+    const [healthCall] = stub.fetchMock.mock.calls.filter(([input]) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      return url.includes('/api/health');
+    });
+    expect(healthCall).toBeDefined();
   });
 
   it('shows a database failure status when the API reports the database is down', async () => {
-    installMatchMedia(false);
-    stubHealthFetch('error');
-
-    renderApp();
+    renderApp({ signedIn: true, route: '/', health: 'error' });
 
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent('数据库连接失败');
@@ -77,11 +57,9 @@ describe('App Shell', () => {
   });
 
   it('shows a database failure status when the API request fails', async () => {
-    installMatchMedia(false);
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
 
-    renderApp();
+    renderApp({ signedIn: true, route: '/', health: 'network-error' });
 
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent('数据库连接失败');
