@@ -20,7 +20,7 @@ Git lives at the repository root and collaborates through GitHub Issues and PRs 
 
 ## Domain Vocabulary & Decisions
 
-Maintain paired `GLOSSARY.md` / `GLOSSARY.zh.md` files mapping Chinese business terms to exact English code identifiers (`Device`, `Gateway`, `Tag`, `Widget`, `Canvas`, `Tenant`, etc.); follow those exact identifiers in code. Record hard-to-reverse architectural decisions as paired ADRs under `docs/adr/`.
+Maintain paired `GLOSSARY.md` / `GLOSSARY.zh.md` files mapping Chinese business terms to exact English code identifiers (`Workspace`, `Device`, `Gateway`, `Tag`, `Widget`, `Canvas`, etc.); follow those exact identifiers in code. Record hard-to-reverse architectural decisions as paired ADRs under `docs/adr/`.
 
 ## Secrets & Security
 
@@ -39,3 +39,7 @@ Default five canonical triage labels (`needs-triage`, `needs-info`, `ready-for-a
 ### Domain docs
 
 Single-context layout (`GLOSSARY.md` and `docs/adr/` at repo root). See `docs/agents/domain.md`.
+
+### UI design
+
+Penpot via the `penpot` MCP server (`/design-penpot` runs before `/to-spec`). Consult `docs/agents/ui-design.md` before `/to-spec`, `/to-tickets`, or frontend `/implement`.
