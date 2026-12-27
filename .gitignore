@@ -1,0 +1,25 @@
+# OS
+.DS_Store
+
+# Local scratch / agent drafts
+.scratch/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Certificates & keys (IoT / MQTT)
+*.pem
+*.key
+*.crt
+*.p12
+
+# Dependencies & build artifacts
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+.next/
+*.log

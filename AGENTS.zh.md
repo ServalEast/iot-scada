@@ -1,0 +1,27 @@
+# 项目规则（`iot-scada`）
+
+[English](./AGENTS.md)
+
+## 仓库目录布局
+
+所有业务源码、包清单（`package.json`、`go.mod` 等）、依赖与构建配置统一放在 `code/` 目录下。仓库根目录仅保留 Git 配置、`.agents/`、`AGENTS.md` / `AGENTS.zh.md`、`GLOSSARY.md` / `GLOSSARY.zh.md`、`docs/` 以及被忽略的本地草稿目录 `.scratch/`。
+
+## 中英双语文档（`en` / `zh`）
+
+所有生成的 Markdown 文档（`docs/`、`GLOSSARY.md`、ADR、Spec、README 等）均维护为成对文件：
+
+- **英文（主文件）**：`<name>.md`（如 `AGENTS.md`、`GLOSSARY.md`、`docs/adr/0001-xxx.md`），确保工具与 skills 能自动发现标准文件名。
+- **中文（镜像文件）**：`<name>.zh.md`（如 `AGENTS.zh.md`、`GLOSSARY.zh.md`、`docs/adr/0001-xxx.zh.md`）。
+- 每对文件在顶部互相链接（`[中文](./<name>.zh.md)` ↔ `[English](./<name>.md)`），修改任意一方时同步更新另一方。
+
+## Git 与 GitHub 协作
+
+Git 位于仓库根目录，通过 GitHub Issues 和 PR（`gh` CLI）协作。日常开发在独立分支（`feat/...`、`fix/...`、`docs/...`）进行，通过 PR 合入 `main`。Commit 采用双语 Conventional Commits：`type(scope): English summary / 中文摘要`（正文如有也保持双语）。GitHub Issue 与 PR 采用英文部分 + `---` 分隔线 + 中文部分的格式。执行任何破坏性 Git 操作（`push --force`、`reset --hard`、直接推送 `main`）前必须获得用户明确确认。
+
+## 领域词汇与架构决策
+
+维护成对的 `GLOSSARY.md` / `GLOSSARY.zh.md` 词汇表，建立中文业务术语与英文代码标识符（如 `Device`、`Gateway`、`Tag`、`Widget`、`Canvas`、`Tenant`）的一一映射；代码命名严格遵循词汇表。难以逆转的架构决策以成对的双语 ADR 记录在 `docs/adr/`。
+
+## 密钥与安全
+
+仅提交 `.env.example` 模板。真实 `.env*` 文件、MQTT 凭证、设备证书（`*.pem`、`*.key`）与各类 Token 严禁进入 Git 或文档。
