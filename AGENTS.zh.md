@@ -20,7 +20,7 @@ Git 位于仓库根目录，通过 GitHub Issues 和 PR（`gh` CLI）协作。�
 
 ## 领域词汇与架构决策
 
-维护成对的 `GLOSSARY.md` / `GLOSSARY.zh.md` 词汇表，建立中文业务术语与英文代码标识符（如 `Device`、`Gateway`、`Tag`、`Widget`、`Canvas`、`Tenant`）的一一映射；代码命名严格遵循词汇表。难以逆转的架构决策以成对的双语 ADR 记录在 `docs/adr/`。
+维护成对的 `GLOSSARY.md` / `GLOSSARY.zh.md` 词汇表，建立中文业务术语与英文代码标识符（如 `Workspace`、`Device`、`Gateway`、`Tag`、`Widget`、`Canvas`）的一一映射；代码命名严格遵循词汇表。难以逆转的架构决策以成对的双语 ADR 记录在 `docs/adr/`。
 
 ## 密钥与安全
 
@@ -39,3 +39,7 @@ Git 位于仓库根目录，通过 GitHub Issues 和 PR（`gh` CLI）协作。�
 ### 领域文档
 
 单上下文（single-context）布局（根目录 `GLOSSARY.md` 与 `docs/adr/`）。详见 `docs/agents/domain.zh.md`。
+
+### UI 设计
+
+通过 `penpot` MCP 服务使用 Penpot（`/design-penpot` 在 `/to-spec` 之前执行）。执行 `/to-spec`、`/to-tickets` 或前端 `/implement` 前，读取 `docs/agents/ui-design.zh.md`。
