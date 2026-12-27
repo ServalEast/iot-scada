@@ -25,3 +25,17 @@ Maintain paired `GLOSSARY.md` / `GLOSSARY.zh.md` files mapping Chinese business 
 ## Secrets & Security
 
 Commit only `.env.example` templates. Keep real `.env*` files, MQTT credentials, device certificates (`*.pem`, `*.key`), and tokens out of Git and documentation.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `ServalEast/iot-scada` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five canonical triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout (`GLOSSARY.md` and `docs/adr/` at repo root). See `docs/agents/domain.md`.

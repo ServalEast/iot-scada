@@ -25,3 +25,17 @@ Git 位于仓库根目录，通过 GitHub Issues 和 PR（`gh` CLI）协作。�
 ## 密钥与安全
 
 仅提交 `.env.example` 模板。真实 `.env*` 文件、MQTT 凭证、设备证书（`*.pem`、`*.key`）与各类 Token 严禁进入 Git 或文档。
+
+## Agent skills
+
+### Issue 追踪器
+
+通过 `gh` CLI 使用 `ServalEast/iot-scada` 的 GitHub Issues。详见 `docs/agents/issue-tracker.zh.md`。
+
+### Triage 分诊标签
+
+使用默认的 5 个标准分诊标签（`needs-triage`、`needs-info`、`ready-for-agent`、`ready-for-human`、`wontfix`）。详见 `docs/agents/triage-labels.zh.md`。
+
+### 领域文档
+
+单上下文（single-context）布局（根目录 `GLOSSARY.md` 与 `docs/adr/`）。详见 `docs/agents/domain.zh.md`。
