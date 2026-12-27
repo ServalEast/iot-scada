@@ -29,6 +29,9 @@ pnpm dev
 
 - Web app: http://localhost:5173
 - API health check: http://localhost:3000/api/health (proxied at `/api` by Vite in development)
+- Auth endpoints: `/api/auth/*` (Better Auth email/password + organization plugin); `GET /api/me` returns the signed-in User and active Workspace, or `401` when unauthenticated.
+
+`.env.example` includes `BETTER_AUTH_URL` (API base URL used for cookies and trusted origins) and `BETTER_AUTH_SECRET`. The example secret is for local development only; set a long random `BETTER_AUTH_SECRET` in any shared, staging, or production environment (required when `NODE_ENV=production`).
 
 ## Common commands
 

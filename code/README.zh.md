@@ -29,6 +29,9 @@ pnpm dev
 
 - Web 应用：http://localhost:5173
 - API 健康检查：http://localhost:3000/api/health（开发模式下由 Vite 将 `/api` 代理到 API）
+- 认证接口：`/api/auth/*`（Better Auth 邮箱密码 + organization 插件）；`GET /api/me` 返回当前登录 User 与活跃 Workspace 摘要，未登录返回 `401`。
+
+`.env.example` 包含 `BETTER_AUTH_URL`（用于 Cookie 与受信任来源的 API 基础地址）与 `BETTER_AUTH_SECRET`。示例密钥仅用于本地开发；在共享、预发布或生产环境中必须设置足够长的随机 `BETTER_AUTH_SECRET`（`NODE_ENV=production` 时必填）。
 
 ## 常用命令
 
