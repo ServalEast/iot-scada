@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { healthResponseSchema, themeSchema } from './index';
+import {
+  createWorkspaceSchema,
+  healthResponseSchema,
+  themeSchema,
+  transferWorkspaceOwnershipSchema,
+  updateWorkspaceSchema,
+} from './index';
 
 describe('healthResponseSchema', () => {
   it('accepts healthy and unhealthy database states', () => {
@@ -18,6 +24,35 @@ describe('healthResponseSchema', () => {
     expect(healthResponseSchema.safeParse({ status: 'degraded', database: 'up' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('workspace schemas', () => {
+  it('trims Workspace names and enforces nonempty and maximum length', () => {
+    expect(createWorkspaceSchema.parse({ name: '  城东污水处理站  ' })).toEqual({
+      name: '城东污水处理站',
+    });
+    expect(updateWorkspaceSchema.safeParse({ name: '   ' }).success).toBe(false);
+    expect(updateWorkspaceSchema.safeParse({ name: '空'.repeat(50) }).success).toBe(true);
+    expect(updateWorkspaceSchema.safeParse({ name: '空'.repeat(51) }).success).toBe(false);
+  });
+
+  it('requires a target Member and confirmation name for ownership transfer', () => {
+    expect(
+      transferWorkspaceOwnershipSchema.parse({
+        newOwnerMemberId: 'member-1',
+        confirmationName: '城东污水处理站',
+      }),
+    ).toEqual({
+      newOwnerMemberId: 'member-1',
+      confirmationName: '城东污水处理站',
+    });
+    expect(
+      transferWorkspaceOwnershipSchema.safeParse({
+        newOwnerMemberId: '',
+        confirmationName: '城东污水处理站',
+      }).success,
+    ).toBe(false);
   });
 });
 
