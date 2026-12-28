@@ -24,6 +24,7 @@ cp .env.example .env
 pnpm install
 pnpm db:up
 pnpm db:migrate
+pnpm db:seed
 pnpm dev
 ```
 
@@ -32,6 +33,18 @@ pnpm dev
 - 认证接口：`/api/auth/*`（Better Auth 邮箱密码 + organization 插件）；`GET /api/me` 返回当前登录 User 与活跃 Workspace 摘要，未登录返回 `401`。
 
 `.env.example` 包含 `BETTER_AUTH_URL`（用于 Cookie 与受信任来源的 API 基础地址）与 `BETTER_AUTH_SECRET`。示例密钥仅用于本地开发；在共享、预发布或生产环境中必须设置足够长的随机 `BETTER_AUTH_SECRET`（`NODE_ENV=production` 时必填）。
+
+## 演示数据 seed
+
+`pnpm db:seed` 幂等执行，初始化 `城东污水处理站` 示例 Workspace 及三个可通过 Better Auth 登录的演示 Member：
+
+| Role     | Email                | Password       | 显示名称 |
+| -------- | -------------------- | -------------- | -------- |
+| `Owner`  | `owner@example.com`  | `DemoPass123!` | 周站长   |
+| `Editor` | `editor@example.com` | `DemoPass123!` | 李工     |
+| `Viewer` | `viewer@example.com` | `DemoPass123!` | 王工     |
+
+完整快速开始、环境变量与演示账号说明见[根目录 README](../README.zh.md)。
 
 ## 常用命令
 
@@ -48,5 +61,6 @@ pnpm dev
 | `pnpm db:up` / `pnpm db:down`       | 启动 / 停止本地 PostgreSQL                     |
 | `pnpm db:generate`                  | 根据 schema 变更生成 Drizzle 迁移              |
 | `pnpm db:migrate`                   | 对数据库执行 Drizzle 迁移                      |
+| `pnpm db:seed`                      | 幂等初始化演示 Workspace 与演示 User           |
 
 需要覆盖默认配置时，将 `.env.example` 复制为 `.env`。切勿提交真实凭据。

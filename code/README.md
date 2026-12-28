@@ -24,6 +24,7 @@ cp .env.example .env
 pnpm install
 pnpm db:up
 pnpm db:migrate
+pnpm db:seed
 pnpm dev
 ```
 
@@ -32,6 +33,18 @@ pnpm dev
 - Auth endpoints: `/api/auth/*` (Better Auth email/password + organization plugin); `GET /api/me` returns the signed-in User and active Workspace, or `401` when unauthenticated.
 
 `.env.example` includes `BETTER_AUTH_URL` (API base URL used for cookies and trusted origins) and `BETTER_AUTH_SECRET`. The example secret is for local development only; set a long random `BETTER_AUTH_SECRET` in any shared, staging, or production environment (required when `NODE_ENV=production`).
+
+## Demo seed
+
+`pnpm db:seed` is idempotent and prepares the `城东污水处理站` sample Workspace with three demo Members who can sign in through Better Auth:
+
+| Role     | Email                | Password       | Display name |
+| -------- | -------------------- | -------------- | ------------ |
+| `Owner`  | `owner@example.com`  | `DemoPass123!` | 周站长       |
+| `Editor` | `editor@example.com` | `DemoPass123!` | 李工         |
+| `Viewer` | `viewer@example.com` | `DemoPass123!` | 王工         |
+
+See the [root README](../README.md) for the full quickstart, environment variables, and demo account details.
 
 ## Common commands
 
@@ -48,5 +61,6 @@ Run from `code/`:
 | `pnpm db:up` / `pnpm db:down`       | Start / stop local PostgreSQL                    |
 | `pnpm db:generate`                  | Generate Drizzle migrations from schema changes  |
 | `pnpm db:migrate`                   | Apply Drizzle migrations to the database         |
+| `pnpm db:seed`                      | Idempotently seed the demo Workspace and Users   |
 
 Copy `.env.example` to `.env` when overriding defaults. Never commit real credentials.
