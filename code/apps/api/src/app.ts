@@ -5,6 +5,7 @@ import { createAuth, signUpWithDefaultWorkspace, type Auth, type SignUpEmailInpu
 import type { Database } from './db/client';
 import * as schema from './db/schema';
 import { createMembersRoutes } from './routes/members';
+import { createMeRoutes } from './routes/me';
 
 export interface AppDependencies {
   db: Database;
@@ -151,6 +152,7 @@ export function createApp({ db, auth: providedAuth }: AppDependencies) {
       };
       return c.json(body, 200);
     })
+    .route('/me', createMeRoutes({ db, auth }))
     .route('/', createMembersRoutes({ db, auth }));
 }
 

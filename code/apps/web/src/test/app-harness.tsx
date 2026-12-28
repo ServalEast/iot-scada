@@ -145,6 +145,7 @@ export function installApiStub(options: ApiStubOptions = {}) {
     signedIn: options.signedIn ?? false,
     user: { ...stubUser },
     workspace: initialWorkspace,
+    password: STUB_PASSWORD,
     members: options.members
       ? options.members.map((member) => ({ ...member }))
       : [
@@ -294,6 +295,34 @@ export function installApiStub(options: ApiStubOptions = {}) {
         return jsonResponse({ error: 'unauthorized' }, 401);
       }
       return jsonResponse({ user: state.user, workspace: state.workspace });
+    }
+
+    if (method === 'PATCH' && url.pathname === '/api/me') {
+      if (!state.signedIn) {
+        return jsonResponse({ error: 'unauthorized' }, 401);
+      }
+      const name = typeof body?.name === 'string' ? body.name.trim() : '';
+      if (!name) {
+        return jsonResponse({ error: 'validation_error', message: '请输入昵称' }, 400);
+      }
+      state.user = { ...state.user, name };
+      return jsonResponse({ user: state.user, workspace: state.workspace });
+    }
+
+    if (method === 'POST' && url.pathname === '/api/me/password') {
+      if (!state.signedIn) {
+        return jsonResponse({ error: 'unauthorized' }, 401);
+      }
+      const currentPassword = typeof body?.currentPassword === 'string' ? body.currentPassword : '';
+      const newPassword = typeof body?.newPassword === 'string' ? body.newPassword : '';
+      if (currentPassword !== state.password) {
+        return jsonResponse({ error: 'invalid_current_password', message: '当前密码不正确' }, 400);
+      }
+      if (newPassword.length < 8) {
+        return jsonResponse({ error: 'validation_error', message: '新密码至少需要 8 位' }, 400);
+      }
+      state.password = newPassword;
+      return jsonResponse({ status: true });
     }
 
     if (method === 'GET' && url.pathname === '/api/health') {
