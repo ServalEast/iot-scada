@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { createAuth, signUpWithDefaultWorkspace, type Auth, type SignUpEmailInput } from './auth';
 import type { Database } from './db/client';
 import * as schema from './db/schema';
+import { createWorkspaceRoutes } from './routes/workspaces';
 
 export interface AppDependencies {
   db: Database;
@@ -149,7 +150,8 @@ export function createApp({ db, auth: providedAuth }: AppDependencies) {
         },
       };
       return c.json(body, 200);
-    });
+    })
+    .route('/workspaces', createWorkspaceRoutes({ db, auth }));
 }
 
 export type AppType = ReturnType<typeof createApp>;
