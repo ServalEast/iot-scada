@@ -23,7 +23,7 @@ import {
 import { sessionQueryKey } from '@/lib/auth';
 
 const inputClassName =
-  'mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13px] text-ink placeholder:text-ink-muted transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:bg-subtle disabled:text-ink-secondary';
+  'mt-1.5 block h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13px] text-ink placeholder:text-ink-muted transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:bg-subtle disabled:text-ink-secondary';
 
 export function WorkspaceSettingsPage() {
   const navigate = useNavigate();
@@ -215,7 +215,7 @@ export function WorkspaceSettingsPage() {
           >
             <label
               htmlFor="workspace-name"
-              className="text-[13px] font-medium leading-[1.2] text-ink-secondary"
+              className="block text-[13px] font-medium leading-[1.2] text-ink-secondary"
             >
               Workspace 名称
             </label>
@@ -266,7 +266,7 @@ export function WorkspaceSettingsPage() {
             <div className="mt-4">
               <label
                 htmlFor="new-owner-select"
-                className="text-[13px] font-medium leading-[1.2] text-ink-secondary"
+                className="block text-[13px] font-medium leading-[1.2] text-ink-secondary"
               >
                 选择新 Owner（仅限当前成员）
               </label>
@@ -354,7 +354,7 @@ export function WorkspaceSettingsPage() {
           >
             <label
               htmlFor="transfer-confirmation-name"
-              className="text-[13px] font-medium leading-[1.2] text-ink-secondary"
+              className="block text-[13px] font-medium leading-[1.2] text-ink-secondary"
             >
               请输入空间名称以确认
             </label>

@@ -387,12 +387,18 @@ function MembersPageContent({ me }: { me: MeResponse }) {
                   <option value="Editor">Editor</option>
                   <option value="Viewer">Viewer</option>
                 </select>
-                <span
+                <svg
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[9px] leading-none"
+                  className="pointer-events-none absolute right-2 top-1/2 size-3 -translate-y-1/2"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  ▾
-                </span>
+                  <path d="M4 6l4 4 4-4" />
+                </svg>
               </span>
             );
           },

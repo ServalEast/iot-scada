@@ -54,7 +54,7 @@ function CreateWorkspaceDialog({ onClose }: { onClose: () => void }) {
       >
         <label
           htmlFor="create-workspace-name"
-          className="text-[13px] font-medium leading-[1.2] text-ink-secondary"
+          className="block text-[13px] font-medium leading-[1.2] text-ink-secondary"
         >
           Workspace 名称
         </label>
@@ -158,9 +158,19 @@ export function WorkspaceSwitcher({ workspaceName, activeWorkspaceId }: Workspac
           className="flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-line bg-subtle px-2.5 text-[13px] font-semibold text-ink transition-colors hover:border-brand/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="truncate">{workspaceName}</span>
-          <span aria-hidden="true" className="text-xs text-ink-secondary">
-            ▾
-          </span>
+          <svg
+            aria-hidden="true"
+            className="size-4 shrink-0 text-ink-secondary"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M5.5 6.25 8 3.75l2.5 2.5" />
+            <path d="M5.5 9.75 8 12.25l2.5-2.5" />
+          </svg>
         </button>
 
         {menuOpen ? (
