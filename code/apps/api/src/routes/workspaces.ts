@@ -10,7 +10,7 @@ import {
   type WorkspaceResponse,
   type WorkspaceSummary,
 } from '@iot-scada/shared';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { validator } from 'hono/validator';
@@ -215,7 +215,11 @@ export function createWorkspaceRoutes({ db, auth }: WorkspaceRouteDependencies) 
         .from(schema.member)
         .innerJoin(schema.user, eq(schema.member.userId, schema.user.id))
         .where(eq(schema.member.workspaceId, workspaceId))
-        .orderBy(asc(schema.member.createdAt), asc(schema.member.id));
+        .orderBy(
+          sql`case when ${schema.member.role} = 'Owner' then 0 when ${schema.member.role} = 'Editor' then 1 else 2 end`,
+          asc(schema.member.createdAt),
+          asc(schema.member.id),
+        );
 
       const body: WorkspaceMembersResponse = {
         members: rows.map((row) => ({

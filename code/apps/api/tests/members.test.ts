@@ -174,8 +174,10 @@ describe('Members and Invitations API (real PostgreSQL)', () => {
     const owner = await signedUpOwner('老张', 'members-roster');
     const editor = await signedUpOwner('李工', 'members-roster-editor');
     const viewer = await signedUpOwner('王总', 'members-roster-viewer');
-    await addMember(owner.workspace.id, editor.user.id, 'Editor');
+    // Insert Viewer before Editor so the test verifies Role-priority sorting
+    // (Owner -> Editor -> Viewer) independent of created_at order.
     await addMember(owner.workspace.id, viewer.user.id, 'Viewer');
+    await addMember(owner.workspace.id, editor.user.id, 'Editor');
 
     const asOwner = await request(`/api/workspaces/${owner.workspace.id}/members`, {
       headers: { cookie: owner.cookie },
@@ -201,6 +203,17 @@ describe('Members and Invitations API (real PostgreSQL)', () => {
     const owner = await signedUpOwner('老张', 'role-owner');
     const editor = await signedUpOwner('李工', 'role-editor');
     const editorMemberId = await addMember(owner.workspace.id, editor.user.id, 'Editor');
+
+    const unauthenticatedPatch = await request(
+      `/api/workspaces/${owner.workspace.id}/members/${editorMemberId}`,
+      {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', origin: ORIGIN },
+        body: JSON.stringify({ role: 'InvalidRole' }),
+      },
+    );
+    expect(unauthenticatedPatch.status).toBe(401);
+    expect(await unauthenticatedPatch.json()).toMatchObject({ error: 'unauthorized' });
 
     const toViewer = await request(
       `/api/workspaces/${owner.workspace.id}/members/${editorMemberId}`,
@@ -391,6 +404,17 @@ describe('Members and Invitations API (real PostgreSQL)', () => {
     const owner = await signedUpOwner('老张', 'invite-owner');
     const editor = await signedUpOwner('李工', 'invite-editor');
     await addMember(owner.workspace.id, editor.user.id, 'Editor');
+
+    const unauthenticatedInvite = await request(
+      `/api/workspaces/${owner.workspace.id}/invitations`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: ORIGIN },
+        body: JSON.stringify({ role: 'Owner' }),
+      },
+    );
+    expect(unauthenticatedInvite.status).toBe(401);
+    expect(await unauthenticatedInvite.json()).toMatchObject({ error: 'unauthorized' });
 
     const startedAt = Date.now();
     const created = await createInvitation(owner.workspace.id, owner.cookie, 'Editor');

@@ -12,6 +12,7 @@ import {
 } from '@iot-scada/shared';
 import { and, asc, eq, gt, ne, sql } from 'drizzle-orm';
 import { Hono, type Context } from 'hono';
+import { createMiddleware } from 'hono/factory';
 import { validator } from 'hono/validator';
 import type { Auth } from '../auth';
 import type { Database } from '../db/client';
@@ -49,6 +50,19 @@ function validationError(c: Context, message: string) {
 export function createMembersRoutes({ db, auth }: MemberRouteDependencies) {
   const getSession = async (c: Context) => auth.api.getSession({ headers: c.req.raw.headers });
 
+  const requireAuth = createMiddleware<{
+    Variables: {
+      session: NonNullable<Awaited<ReturnType<Auth['api']['getSession']>>>;
+    };
+  }>(async (c, next) => {
+    const session = await getSession(c);
+    if (!session) {
+      return unauthenticated(c);
+    }
+    c.set('session', session);
+    await next();
+  });
+
   const requireOwner = async (c: Context, workspaceId: string, userId: string) => {
     const [membership] = await db
       .select({ role: schema.member.role })
@@ -65,54 +79,9 @@ export function createMembersRoutes({ db, auth }: MemberRouteDependencies) {
   };
 
   return new Hono()
-    .get('/workspaces/:id/members', async (c) => {
-      const session = await getSession(c);
-      if (!session) {
-        return unauthenticated(c);
-      }
-      const workspaceId = c.req.param('id');
-      const [membership] = await db
-        .select({ id: schema.member.id })
-        .from(schema.member)
-        .where(
-          and(
-            eq(schema.member.workspaceId, workspaceId),
-            eq(schema.member.userId, session.user.id),
-          ),
-        )
-        .limit(1);
-      if (!membership) {
-        return forbidden(c);
-      }
-
-      const rows = await db
-        .select({
-          id: schema.member.id,
-          userId: schema.member.userId,
-          name: schema.user.name,
-          email: schema.user.email,
-          role: schema.member.role,
-        })
-        .from(schema.member)
-        .innerJoin(schema.user, eq(schema.member.userId, schema.user.id))
-        .where(eq(schema.member.workspaceId, workspaceId))
-        .orderBy(
-          sql`case when ${schema.member.role} = 'Owner' then 0 when ${schema.member.role} = 'Editor' then 1 else 2 end`,
-          asc(schema.member.createdAt),
-          asc(schema.member.id),
-        );
-
-      const members: MemberSummary[] = rows.map((row) => ({
-        id: row.id,
-        userId: row.userId,
-        name: row.name,
-        email: row.email,
-        role: roleSchema.parse(row.role),
-      }));
-      return c.json({ members }, 200);
-    })
     .patch(
       '/workspaces/:id/members/:memberId',
+      requireAuth,
       validator('json', (value, c) => {
         const parsed = updateMemberRoleSchema.safeParse(value);
         if (!parsed.success) {
@@ -124,10 +93,7 @@ export function createMembersRoutes({ db, auth }: MemberRouteDependencies) {
         return parsed.data;
       }),
       async (c) => {
-        const session = await getSession(c);
-        if (!session) {
-          return unauthenticated(c);
-        }
+        const session = c.get('session');
         const workspaceId = c.req.param('id');
         const ownerCheck = await requireOwner(c, workspaceId, session.user.id);
         if (!ownerCheck.ok) {
@@ -343,6 +309,7 @@ export function createMembersRoutes({ db, auth }: MemberRouteDependencies) {
     })
     .post(
       '/workspaces/:id/invitations',
+      requireAuth,
       validator('json', (value, c) => {
         const parsed = createInvitationSchema.safeParse(value);
         if (!parsed.success) {
@@ -354,10 +321,7 @@ export function createMembersRoutes({ db, auth }: MemberRouteDependencies) {
         return parsed.data;
       }),
       async (c) => {
-        const session = await getSession(c);
-        if (!session) {
-          return unauthenticated(c);
-        }
+        const session = c.get('session');
         const workspaceId = c.req.param('id');
         const ownerCheck = await requireOwner(c, workspaceId, session.user.id);
         if (!ownerCheck.ok) {

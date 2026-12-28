@@ -15,19 +15,9 @@ import {
   type MemberSummary,
   type UpdateMemberRoleInput,
 } from '@iot-scada/shared';
-import { apiClient } from './api';
+import { ApiRequestError, apiClient } from './api';
 
-export class ApiRequestError extends Error {
-  readonly status: number;
-  readonly code: string;
-
-  constructor(status: number, code: string, message: string) {
-    super(message);
-    this.name = 'ApiRequestError';
-    this.status = status;
-    this.code = code;
-  }
-}
+export { ApiRequestError };
 
 async function throwApiError(response: Response): Promise<never> {
   let code = 'request_failed';

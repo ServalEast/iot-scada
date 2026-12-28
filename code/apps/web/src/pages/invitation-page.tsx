@@ -86,7 +86,9 @@ export function InvitationPage() {
 
   const invitation = detailQuery.data;
   const errorCode =
-    detailQuery.error instanceof ApiRequestError ? detailQuery.error.code : 'invitation_not_found';
+    detailQuery.error instanceof ApiRequestError
+      ? (detailQuery.error.code ?? 'invitation_not_found')
+      : 'invitation_not_found';
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
