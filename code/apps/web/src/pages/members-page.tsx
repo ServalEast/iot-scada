@@ -7,7 +7,7 @@ import {
   type MemberSummary,
   type MeResponse,
 } from '@iot-scada/shared';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Copy, Link } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Modal } from '@/components/modal';
 import { Badge } from '@/components/ui/badge';
@@ -204,13 +204,19 @@ function InviteModal({ workspaceId, workspaceName, initialExpiry, onClose }: Inv
           onClick={handlePrimaryAction}
           className="h-10 flex-[2] rounded-lg text-[13px] font-semibold"
         >
-          {createdInvitation
-            ? copied
-              ? '已复制'
-              : '复制链接'
-            : createMutation.isPending
-              ? '生成中…'
-              : '生成链接'}
+          {createdInvitation ? (
+            <>
+              <Copy aria-hidden="true" className="size-3.5" />
+              {copied ? '已复制' : '复制链接'}
+            </>
+          ) : createMutation.isPending ? (
+            '生成中…'
+          ) : (
+            <>
+              <Link aria-hidden="true" className="size-3.5" />
+              生成链接
+            </>
+          )}
         </Button>
       </div>
     </Modal>
@@ -439,7 +445,7 @@ function MembersPageContent({ me }: { me: MeResponse }) {
             }}
             className="h-10 rounded-lg bg-brand-solid px-4 text-[13px] font-medium text-white hover:bg-brand-solid-hover"
           >
-            + 生成邀请链接
+            <Link aria-hidden="true" className="size-3.5" />+ 生成邀请链接
           </Button>
         ) : (
           <Button
@@ -583,8 +589,9 @@ function MembersPageContent({ me }: { me: MeResponse }) {
                         <button
                           type="button"
                           onClick={() => void handleCopyInvitation(invitation)}
-                          className="h-[34px] min-w-[72px] rounded-md border border-line bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="inline-flex h-[34px] min-w-[72px] items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
+                          <Copy aria-hidden="true" className="size-3.5 shrink-0" />
                           {copiedInvitationId === invitation.id ? '已复制' : '复制'}
                         </button>
                         <button

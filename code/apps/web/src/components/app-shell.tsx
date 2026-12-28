@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { LogOut, Settings, User, Users } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { fetchMe, meQueryKey, workspacesQueryKey } from '@/lib/api';
@@ -10,9 +11,9 @@ import { ThemeSwitcher } from './theme-switcher';
 import { WorkspaceSwitcher } from './workspace-switcher';
 
 const navItems = [
-  { label: '成员与邀请', to: '/', end: true },
-  { label: '空间设置', to: '/settings', end: false },
-  { label: '个人资料', to: '/profile', end: false },
+  { label: '成员与邀请', to: '/', end: true, icon: Users },
+  { label: '空间设置', to: '/settings', end: false, icon: Settings },
+  { label: '个人资料', to: '/profile', end: false, icon: User },
 ] as const;
 
 const futureNavItems = [
@@ -24,7 +25,7 @@ const futureNavItems = [
 
 const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'flex h-9 items-center rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
     isActive
       ? 'bg-brand-soft text-brand-soft-foreground'
       : 'text-ink-secondary hover:bg-subtle hover:text-ink',
@@ -97,13 +98,17 @@ export function AppShell() {
 
         <nav aria-label="主导航" className="mt-4 px-3">
           <ul className="flex flex-col gap-1">
-            {navItems.map((item) => (
-              <li key={item.label}>
-                <NavLink to={item.to} end={item.end} className={navLinkClassName}>
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.label}>
+                  <NavLink to={item.to} end={item.end} className={navLinkClassName}>
+                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    {item.label}
+                  </NavLink>
+                </li>
+              );
+            })}
           </ul>
           <ul aria-label="即将推出的功能" className="mt-5 flex flex-col gap-1">
             {futureNavItems.map((item) => (
@@ -148,6 +153,7 @@ export function AppShell() {
               disabled={signOutMutation.isPending}
               onClick={() => signOutMutation.mutate()}
             >
+              <LogOut aria-hidden="true" className="size-3.5" />
               {signOutMutation.isPending ? '退出中…' : '退出登录'}
             </Button>
             {signOutMutation.error ? (

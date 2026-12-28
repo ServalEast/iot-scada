@@ -130,4 +130,15 @@
     @apply bg-canvas text-ink antialiased;
     margin: 0;
   }
+
+  select.appearance-none {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: none;
+  }
+
+  select.appearance-none::picker-icon {
+    display: none;
+  }
 }

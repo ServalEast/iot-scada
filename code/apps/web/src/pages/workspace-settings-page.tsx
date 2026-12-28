@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, ChevronDown } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
@@ -257,29 +258,38 @@ export function WorkspaceSettingsPage() {
           <Card>
             <CardContent>
               <CardTitle>转让所有权（仅 Owner 可见）</CardTitle>
-              <div className="mt-4 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-3 py-3 text-xs font-medium leading-[1.4] text-[#92400e] dark:border-warning/40 dark:bg-warning/10 dark:text-warning">
-                每个 Workspace 任意时刻有且仅有 1 名 Owner；转让后你的 Role 将自动变为 Editor。
+              <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-3 py-3 text-xs font-medium leading-[1.4] text-[#92400e] dark:border-warning/40 dark:bg-warning/10 dark:text-warning">
+                <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+                <span>
+                  每个 Workspace 任意时刻有且仅有 1 名 Owner；转让后你的 Role 将自动变为 Editor。
+                </span>
               </div>
 
               <div className="mt-4">
                 <Label htmlFor="new-owner-select">选择新 Owner（仅限当前成员）</Label>
-                <select
-                  id="new-owner-select"
-                  value={newOwnerMemberId}
-                  onChange={(event) => setSelectedOwnerId(event.target.value)}
-                  disabled={membersQuery.isPending || transferCandidates.length === 0}
-                  className="mt-1.5 block h-10 w-full max-w-[480px] rounded-lg border border-line bg-surface px-3 text-[13px] text-ink transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:bg-subtle disabled:text-ink-secondary disabled:opacity-70"
-                >
-                  {membersQuery.isPending ? <option value="">加载中…</option> : null}
-                  {!membersQuery.isPending && transferCandidates.length === 0 ? (
-                    <option value="">暂无可转让的 Member</option>
-                  ) : null}
-                  {transferCandidates.map((member) => (
-                    <option key={member.id} value={member.id}>
-                      {`${member.name} (${member.email} · ${member.role})`}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative mt-1.5 max-w-[480px]">
+                  <select
+                    id="new-owner-select"
+                    value={newOwnerMemberId}
+                    onChange={(event) => setSelectedOwnerId(event.target.value)}
+                    disabled={membersQuery.isPending || transferCandidates.length === 0}
+                    className="block h-10 w-full appearance-none rounded-lg border border-line bg-surface pl-3 pr-9 text-[13px] text-ink transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:bg-subtle disabled:text-ink-secondary disabled:opacity-70"
+                  >
+                    {membersQuery.isPending ? <option value="">加载中…</option> : null}
+                    {!membersQuery.isPending && transferCandidates.length === 0 ? (
+                      <option value="">暂无可转让的 Member</option>
+                    ) : null}
+                    {transferCandidates.map((member) => (
+                      <option key={member.id} value={member.id}>
+                        {`${member.name} (${member.email} · ${member.role})`}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-secondary"
+                  />
+                </div>
               </div>
 
               {membersQuery.error ? (
