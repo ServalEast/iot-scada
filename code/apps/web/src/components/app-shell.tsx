@@ -51,6 +51,8 @@ export function AppShell() {
       queryClient.setQueryData(sessionQueryKey, null);
       queryClient.removeQueries({ queryKey: meQueryKey });
       queryClient.removeQueries({ queryKey: workspacesQueryKey });
+      queryClient.removeQueries({ queryKey: ['invitations'] });
+      queryClient.removeQueries({ queryKey: ['invitation'] });
       navigate('/login', { replace: true });
     },
   });

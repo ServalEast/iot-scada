@@ -417,7 +417,7 @@ export function createMembersRoutes({ db, auth }: MemberRouteDependencies) {
       if (!row) {
         return jsonError(c, 404, 'invitation_not_found', 'Invitation was not found.');
       }
-      if (row.status === 'revoked') {
+      if (row.status !== 'pending') {
         return jsonError(c, 410, 'invitation_revoked', 'This Invitation has been revoked.');
       }
       if (row.expiresAt.getTime() <= Date.now()) {
@@ -477,7 +477,7 @@ export function createMembersRoutes({ db, auth }: MemberRouteDependencies) {
             message: 'Invitation was not found.',
           };
         }
-        if (invitation.status === 'revoked') {
+        if (invitation.status !== 'pending') {
           return {
             ok: false as const,
             status: 410 as const,

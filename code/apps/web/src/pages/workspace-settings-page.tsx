@@ -110,6 +110,9 @@ export function WorkspaceSettingsPage() {
         queryClient.invalidateQueries({ queryKey: meQueryKey }),
         queryClient.invalidateQueries({ queryKey: workspacesQueryKey }),
         queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
+        ...(workspace
+          ? [queryClient.invalidateQueries({ queryKey: workspaceMembersQueryKey(workspace.id) })]
+          : []),
       ]);
     },
   });

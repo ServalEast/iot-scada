@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InvitableRole } from '@iot-scada/shared';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ThemeSwitcher } from '@/components/theme-switcher';
-import { meQueryKey } from '@/lib/api';
+import { meQueryKey, workspacesQueryKey } from '@/lib/api';
 import { sessionQueryKey, useAuthSession } from '@/lib/auth';
 import { authClient } from '@/lib/auth-client';
 import { formatDateTime } from '@/lib/format';
@@ -58,6 +58,7 @@ export function InvitationPage() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: meQueryKey }),
+        queryClient.invalidateQueries({ queryKey: workspacesQueryKey }),
         queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
       ]);
       navigate('/', { replace: true });
@@ -79,7 +80,9 @@ export function InvitationPage() {
     onSuccess: () => {
       queryClient.setQueryData(sessionQueryKey, null);
       queryClient.removeQueries({ queryKey: meQueryKey });
-      queryClient.removeQueries({ queryKey: ['invitation', token] });
+      queryClient.removeQueries({ queryKey: workspacesQueryKey });
+      queryClient.removeQueries({ queryKey: ['invitations'] });
+      queryClient.removeQueries({ queryKey: ['invitation'] });
       navigate('/login', { replace: true, state: { from: `/invite/${token}` } });
     },
   });

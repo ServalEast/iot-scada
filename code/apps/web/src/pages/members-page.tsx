@@ -9,7 +9,7 @@ import {
 } from '@iot-scada/shared';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { fetchMe, meQueryKey } from '@/lib/api';
+import { fetchMe, meQueryKey, workspaceMembersQueryKey, workspacesQueryKey } from '@/lib/api';
 import { sessionQueryKey } from '@/lib/auth';
 import { copyToClipboard } from '@/lib/clipboard';
 import { formatDate } from '@/lib/format';
@@ -30,7 +30,6 @@ const memberColumnHelper = createColumnHelper<typeof features, MemberSummary>();
 
 const DAY_MS = 86_400_000;
 
-const MEMBERS_QUERY_KEY = (workspaceId: string) => ['members', workspaceId] as const;
 const INVITATIONS_QUERY_KEY = (workspaceId: string) => ['invitations', workspaceId] as const;
 
 const roleLabels: Record<InvitableRole, string> = {
@@ -256,7 +255,7 @@ function MembersPageContent({ me }: { me: MeResponse }) {
   const [copiedInvitationId, setCopiedInvitationId] = useState<string | null>(null);
 
   const membersQuery = useQuery({
-    queryKey: MEMBERS_QUERY_KEY(workspace.id),
+    queryKey: workspaceMembersQueryKey(workspace.id),
     queryFn: () => fetchMembers(workspace.id),
   });
   const invitationsQuery = useQuery({
@@ -273,7 +272,7 @@ function MembersPageContent({ me }: { me: MeResponse }) {
       updateMemberRole(workspace.id, memberId, { role }),
     onSuccess: async () => {
       setActionError(null);
-      await queryClient.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY(workspace.id) });
+      await queryClient.invalidateQueries({ queryKey: workspaceMembersQueryKey(workspace.id) });
     },
     onError: (error) => {
       setActionError(getMemberActionErrorMessage(error));
@@ -284,7 +283,7 @@ function MembersPageContent({ me }: { me: MeResponse }) {
     mutationFn: (memberId: string) => removeMember(workspace.id, memberId),
     onSuccess: async () => {
       setActionError(null);
-      await queryClient.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY(workspace.id) });
+      await queryClient.invalidateQueries({ queryKey: workspaceMembersQueryKey(workspace.id) });
     },
     onError: (error) => {
       setActionError(getMemberActionErrorMessage(error));
@@ -299,7 +298,7 @@ function MembersPageContent({ me }: { me: MeResponse }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: meQueryKey }),
         queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
-        queryClient.invalidateQueries({ queryKey: ['members'] }),
+        queryClient.invalidateQueries({ queryKey: workspacesQueryKey }),
       ]);
     },
     onError: (error) => {

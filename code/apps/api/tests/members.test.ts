@@ -663,6 +663,23 @@ describe('Members and Invitations API (real PostgreSQL)', () => {
     expect(revokedAccept.status).toBe(410);
     expect(await revokedAccept.json()).toMatchObject({ error: 'invitation_revoked' });
 
+    const canceledInvite = await createInvitation(owner.workspace.id, owner.cookie, 'Editor');
+    const canceledToken = canceledInvite.body.invitation!.id;
+    await pool.query("update invitation set status = 'canceled' where id = $1", [canceledToken]);
+
+    const canceledDetail = await request(`/api/invitations/${canceledToken}`, {
+      headers: { cookie: invitee.cookie },
+    });
+    expect(canceledDetail.status).toBe(410);
+    expect(await canceledDetail.json()).toMatchObject({ error: 'invitation_revoked' });
+
+    const canceledAccept = await request(`/api/invitations/${canceledToken}/accept`, {
+      method: 'POST',
+      headers: { cookie: invitee.cookie, origin: ORIGIN },
+    });
+    expect(canceledAccept.status).toBe(410);
+    expect(await canceledAccept.json()).toMatchObject({ error: 'invitation_revoked' });
+
     const membership = await pool.query(
       'select id from member where workspace_id = $1 and user_id = $2',
       [owner.workspace.id, invitee.user.id],
