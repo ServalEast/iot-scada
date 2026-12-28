@@ -42,4 +42,4 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at repo root). See `docs/ag
 
 ### UI design
 
-Penpot via the `penpot` MCP server (`/design-penpot` runs before `/to-spec`). Consult `docs/agents/ui-design.md` before `/to-spec`, `/to-tickets`, or frontend `/implement`.
+Penpot via the `penpot` MCP server (`/design-penpot` runs before `/to-spec`). Consult `docs/agents/ui-design.md` before `/to-spec`, `/to-tickets`, frontend `/implement`, or UI `/code-review`.

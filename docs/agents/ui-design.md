@@ -49,3 +49,9 @@ Attach the relevant Penpot page name, board name, and `shapeId` to every UI-bear
 ### During Frontend `/implement`
 
 Read every referenced Penpot board through the `penpot` MCP (`execute_code` for exact tokens/layout and `export_shape` for visual layout) and implement it using real `shadcn/ui` components, `lucide-react` icons, and CSS design tokens from `index.css`—do not substitute hand-rolled modals/selects, hardcoded hex colors, or Unicode arrow characters when a library primitive exists.
+
+**Visual verification gate (after unit tests pass, before reporting done):** open every modified route or dialog in a real browser (`browser` subagent or `chrome-devtools` `take_screenshot`) against `pnpm dev`, compare rendered Light and Dark screenshots against the referenced Penpot PNG (`export_shape`, reusing earlier exports when unchanged), and fix every layout wrap/overlap, clipping, icon symmetry/clarity, or contrast defect before finishing.
+
+### During UI `/code-review`
+
+For any integrated branch or PR containing frontend UI changes, run a real-browser visual pass across the affected core screens (Light and Dark) against their referenced Penpot boards to catch merge-introduced layout regressions that unit tests (jsdom) cannot detect.
