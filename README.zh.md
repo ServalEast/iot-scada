@@ -25,7 +25,8 @@
 ├── GLOSSARY.md / GLOSSARY.zh.md   # 领域术语表
 ├── README.md / README.zh.md       # 本快速开始文档
 ├── docs/
-│   └── adr/                       # 架构决策记录
+│   ├── adr/                       # 架构决策记录
+│   └── agents/                    # Issue tracker、triage、领域与 UI 设计代理指南
 └── code/                          # pnpm workspaces Monorepo
     ├── .env.example               # 本地环境变量模板
     ├── docker-compose.yml         # 本地 PostgreSQL 16 服务
@@ -95,7 +96,7 @@ pnpm db:down      # 停止本地 PostgreSQL
 
 `pnpm db:migrate` 可安全重复执行。修改 schema 后可用 `pnpm db:generate` 生成新的 Drizzle 迁移。
 
-`pnpm db:seed` 严格幂等：重复执行不会产生重复记录或报错，并会修复缺失或发生偏差的演示数据（空间名称、**Membership** **Role**、凭据账号以及演示密码）。它会初始化一个名为 `城东污水处理站` 的示例 **Workspace**，其中恰好包含三个演示 **Member**：
+`pnpm db:seed` 严格幂等：重复执行不会产生重复记录或报错，并会修复缺失或发生偏差的演示数据（**Workspace** 名称、**Member** **Role**、凭据账号以及演示密码）。它会初始化一个名为 `城东污水处理站` 的示例 **Workspace**，其中恰好包含三个演示 **Member**：
 
 | Role     | Email                | Password       | 显示名称 |
 | -------- | -------------------- | -------------- | -------- |

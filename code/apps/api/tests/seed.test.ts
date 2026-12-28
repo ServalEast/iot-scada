@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
@@ -14,6 +15,67 @@ import {
 
 const ORIGIN = 'http://localhost:3000';
 const DEMO_EMAILS = DEMO_USERS.map((user) => user.email);
+
+const WORKSPACE_COLUMNS = ['id', 'name', 'slug', 'logo', 'metadata', 'created_at'] as const;
+const USER_COLUMNS = [
+  'id',
+  'name',
+  'email',
+  'email_verified',
+  'image',
+  'created_at',
+  'updated_at',
+] as const;
+const ACCOUNT_COLUMNS = [
+  'id',
+  'account_id',
+  'provider_id',
+  'user_id',
+  'access_token',
+  'refresh_token',
+  'id_token',
+  'access_token_expires_at',
+  'refresh_token_expires_at',
+  'scope',
+  'password',
+  'created_at',
+  'updated_at',
+] as const;
+const SESSION_COLUMNS = [
+  'id',
+  'expires_at',
+  'token',
+  'created_at',
+  'updated_at',
+  'ip_address',
+  'user_agent',
+  'user_id',
+  'active_workspace_id',
+] as const;
+const MEMBER_COLUMNS = ['id', 'workspace_id', 'user_id', 'role', 'created_at'] as const;
+const INVITATION_COLUMNS = [
+  'id',
+  'workspace_id',
+  'email',
+  'role',
+  'status',
+  'inviter_id',
+  'expires_at',
+  'created_at',
+] as const;
+
+type Row = Record<string, unknown>;
+
+interface SeedTestSnapshot {
+  demoWorkspaceIds: string[];
+  demoUserIds: string[];
+  workspaces: Row[];
+  users: Row[];
+  accounts: Row[];
+  sessions: Row[];
+  members: Row[];
+  invitations: Row[];
+}
 
 function getSessionCookie(response: Response): string {
   const cookies = response.headers.getSetCookie();
@@ -33,9 +95,167 @@ describe('Demo seed (real PostgreSQL)', () => {
   let db: Database;
   let auth: Auth;
   let app: ReturnType<typeof createApp>;
-  let hadDemoData = false;
+  let initialSnapshot: SeedTestSnapshot | undefined;
+  const createdUserIds = new Set<string>();
+  const createdWorkspaceIds = new Set<string>();
 
   const request = (path: string, init?: RequestInit) => app.request(`${ORIGIN}${path}`, init);
+
+  function placeholders(count: number): string {
+    return Array.from({ length: count }, (_, index) => `$${index + 1}`).join(', ');
+  }
+
+  async function insertRow(table: string, columns: readonly string[], row: Row): Promise<void> {
+    const quotedColumns = columns.map((column) => `"${column}"`).join(', ');
+    await pool.query(
+      `insert into ${table} (${quotedColumns}) values (${placeholders(columns.length)})`,
+      columns.map((column) => row[column]),
+    );
+  }
+
+  async function upsertWorkspaceRow(row: Row): Promise<void> {
+    const quotedColumns = WORKSPACE_COLUMNS.map((column) => `"${column}"`).join(', ');
+    const updates = WORKSPACE_COLUMNS.filter((column) => column !== 'id')
+      .map((column) => `"${column}" = excluded."${column}"`)
+      .join(', ');
+    await pool.query(
+      `insert into workspace (${quotedColumns}) values (${placeholders(WORKSPACE_COLUMNS.length)})
+        on conflict ("id") do update set ${updates}`,
+      WORKSPACE_COLUMNS.map((column) => row[column]),
+    );
+  }
+
+  function columnList(columns: readonly string[]): string {
+    return columns.map((column) => `"${column}"`).join(', ');
+  }
+
+  async function captureSeedTestSnapshot(): Promise<SeedTestSnapshot> {
+    const demoWorkspaces = await pool.query<{ id: string }>(
+      'select id from workspace where slug = $1',
+      [DEMO_WORKSPACE_SLUG],
+    );
+    const demoWorkspaceIds = demoWorkspaces.rows.map((row) => row.id);
+
+    const demoUsers = await pool.query<{ id: string }>(
+      'select id from "user" where lower(email) = any($1::text[])',
+      [DEMO_EMAILS],
+    );
+    const demoUserIds = demoUsers.rows.map((row) => row.id);
+
+    const demoMemberWorkspaces = await pool.query<{ workspace_id: string }>(
+      'select distinct workspace_id from member where user_id = any($1::text[])',
+      [demoUserIds],
+    );
+    const affectedWorkspaceIds = [
+      ...new Set([
+        ...demoWorkspaceIds,
+        ...demoMemberWorkspaces.rows.map((row) => row.workspace_id),
+      ]),
+    ];
+
+    const [workspaces, users, accounts, sessions, members, invitations] = await Promise.all([
+      pool.query(
+        `select ${columnList(WORKSPACE_COLUMNS)} from workspace where id = any($1::text[])`,
+        [affectedWorkspaceIds],
+      ),
+      pool.query(`select ${columnList(USER_COLUMNS)} from "user" where id = any($1::text[])`, [
+        demoUserIds,
+      ]),
+      pool.query(
+        `select ${columnList(ACCOUNT_COLUMNS)} from account where user_id = any($1::text[])`,
+        [demoUserIds],
+      ),
+      pool.query(
+        `select ${columnList(SESSION_COLUMNS)} from session
+          where user_id = any($1::text[]) or active_workspace_id = any($2::text[])`,
+        [demoUserIds, affectedWorkspaceIds],
+      ),
+      pool.query(
+        `select ${columnList(MEMBER_COLUMNS)} from member
+          where workspace_id = any($1::text[]) or user_id = any($2::text[])`,
+        [affectedWorkspaceIds, demoUserIds],
+      ),
+      pool.query(
+        `select ${columnList(INVITATION_COLUMNS)} from invitation
+          where workspace_id = any($1::text[])
+            or inviter_id = any($2::text[])
+            or lower(email) = any($3::text[])`,
+        [affectedWorkspaceIds, demoUserIds, DEMO_EMAILS],
+      ),
+    ]);
+
+    return {
+      demoWorkspaceIds,
+      demoUserIds,
+      workspaces: workspaces.rows as Row[],
+      users: users.rows as Row[],
+      accounts: accounts.rows as Row[],
+      sessions: sessions.rows as Row[],
+      members: members.rows as Row[],
+      invitations: invitations.rows as Row[],
+    };
+  }
+
+  /**
+   * Removes demo-related and test-created rows without touching non-demo rows,
+   * preparing a deterministic clean state before the suite and before restoring
+   * the verbatim snapshot captured in `beforeAll`.
+   */
+  async function clearSeedTestData(snapshot: SeedTestSnapshot): Promise<void> {
+    if (createdWorkspaceIds.size > 0) {
+      await pool.query('delete from workspace where id = any($1::text[])', [
+        [...createdWorkspaceIds],
+      ]);
+      createdWorkspaceIds.clear();
+    }
+    if (createdUserIds.size > 0) {
+      await pool.query('delete from "user" where id = any($1::text[])', [[...createdUserIds]]);
+      createdUserIds.clear();
+    }
+
+    await pool.query('delete from workspace where slug = $1 or id = any($2::text[])', [
+      DEMO_WORKSPACE_SLUG,
+      snapshot.demoWorkspaceIds,
+    ]);
+    await pool.query(
+      'delete from "user" where lower(email) = any($1::text[]) or id = any($2::text[])',
+      [DEMO_EMAILS, snapshot.demoUserIds],
+    );
+
+    await pool.query('delete from invitation where id = any($1::text[])', [
+      snapshot.invitations.map((row) => row.id as string),
+    ]);
+    await pool.query('delete from member where id = any($1::text[])', [
+      snapshot.members.map((row) => row.id as string),
+    ]);
+    await pool.query('delete from session where id = any($1::text[])', [
+      snapshot.sessions.map((row) => row.id as string),
+    ]);
+    await pool.query('delete from account where id = any($1::text[])', [
+      snapshot.accounts.map((row) => row.id as string),
+    ]);
+  }
+
+  async function restoreSeedTestSnapshot(snapshot: SeedTestSnapshot): Promise<void> {
+    for (const row of snapshot.workspaces) {
+      await upsertWorkspaceRow(row);
+    }
+    for (const row of snapshot.users) {
+      await insertRow('"user"', USER_COLUMNS, row);
+    }
+    for (const row of snapshot.accounts) {
+      await insertRow('account', ACCOUNT_COLUMNS, row);
+    }
+    for (const row of snapshot.members) {
+      await insertRow('member', MEMBER_COLUMNS, row);
+    }
+    for (const row of snapshot.invitations) {
+      await insertRow('invitation', INVITATION_COLUMNS, row);
+    }
+    for (const row of snapshot.sessions) {
+      await insertRow('session', SESSION_COLUMNS, row);
+    }
+  }
 
   async function demoCounts() {
     const result = await pool.query<{
@@ -72,6 +292,16 @@ describe('Demo seed (real PostgreSQL)', () => {
     return result.rows;
   }
 
+  async function countDemoSessions(): Promise<number> {
+    const result = await pool.query<{ count: number }>(
+      `select count(*)::int as count
+        from session
+        where user_id in (select id from "user" where lower(email) = any($1::text[]))`,
+      [DEMO_EMAILS],
+    );
+    return result.rows[0]!.count;
+  }
+
   async function signIn(email: string, password: string) {
     const response = await request('/api/auth/sign-in/email', {
       method: 'POST',
@@ -84,13 +314,6 @@ describe('Demo seed (real PostgreSQL)', () => {
     };
   }
 
-  async function deleteDemoData() {
-    await pool.query('delete from workspace where slug = any($1::text[])', [
-      [DEMO_WORKSPACE_SLUG, 'extra-test'],
-    ]);
-    await pool.query('delete from "user" where email = any($1::text[])', [DEMO_EMAILS]);
-  }
-
   beforeAll(async () => {
     await runMigrations();
     pool = createPool();
@@ -98,36 +321,30 @@ describe('Demo seed (real PostgreSQL)', () => {
     auth = createAuth(db);
     app = createApp({ db, auth });
 
-    const existing = await pool.query<{ count: number }>(
-      `select count(*)::int as count from (
-        select 1 from workspace where slug = $1
-        union all
-        select 1 from "user" where email = any($2::text[])
-      ) existing`,
-      [DEMO_WORKSPACE_SLUG, DEMO_EMAILS],
-    );
-    hadDemoData = (existing.rows[0]?.count ?? 0) > 0;
+    initialSnapshot = await captureSeedTestSnapshot();
+    await clearSeedTestData(initialSnapshot);
   });
 
   afterAll(async () => {
-    await deleteDemoData();
-    if (hadDemoData) {
-      // Restore a previously seeded developer database to its canonical demo state.
-      const restoreDb = createDb(pool);
-      const restoreAuth = createAuth(restoreDb);
-      await seedDemoData({ db: restoreDb, auth: restoreAuth });
+    if (initialSnapshot) {
+      await clearSeedTestData(initialSnapshot);
+      await restoreSeedTestSnapshot(initialSnapshot);
     }
     await pool.end();
   });
 
   it('seeds 城东污水处理站 with exactly Owner, Editor and Viewer demo Members and is idempotent on repeat runs', async () => {
+    expect(await countDemoSessions()).toBe(0);
+
     await seedDemoData({ db, auth });
+    expect(await countDemoSessions()).toBe(0);
     const firstCounts = await demoCounts();
     const firstMembers = await demoMembershipSnapshot();
 
     await seedDemoData({ db, auth });
     await seedDemoData({ db, auth });
 
+    expect(await countDemoSessions()).toBe(0);
     expect(await demoCounts()).toEqual(firstCounts);
     expect(await demoMembershipSnapshot()).toEqual(firstMembers);
     expect(firstCounts).toEqual({
@@ -263,6 +480,106 @@ describe('Demo seed (real PostgreSQL)', () => {
     }
   });
 
+  it('enforces the single-Owner invariant when a non-demo Member or a swapped demo Member holds Owner', async () => {
+    await seedDemoData({ db, auth });
+
+    const workspaceResult = await pool.query<{ id: string }>(
+      'select id from workspace where slug = $1',
+      [DEMO_WORKSPACE_SLUG],
+    );
+    const workspaceId = workspaceResult.rows[0]!.id;
+    const users = await pool.query<{ id: string; email: string }>(
+      'select id, email from "user" where email = any($1::text[])',
+      [DEMO_EMAILS],
+    );
+    const userIdByEmail = new Map(users.rows.map((row) => [row.email, row.id]));
+    const ownerId = userIdByEmail.get('owner@example.com')!;
+    const editorId = userIdByEmail.get('editor@example.com')!;
+
+    const tempUserId = `user-${randomUUID()}`;
+    const tempEmail = `owner-conflict-${randomUUID()}@example.com`;
+    await pool.query('insert into "user" (id, name, email) values ($1, $2, $3)', [
+      tempUserId,
+      '临时 Owner',
+      tempEmail,
+    ]);
+    createdUserIds.add(tempUserId);
+
+    try {
+      await pool.query('update member set role = $1 where workspace_id = $2 and user_id = $3', [
+        'Editor',
+        workspaceId,
+        ownerId,
+      ]);
+      await pool.query(
+        'insert into member (id, workspace_id, user_id, role) values ($1, $2, $3, $4)',
+        [`member-${randomUUID()}`, workspaceId, tempUserId, 'Owner'],
+      );
+
+      await seedDemoData({ db, auth });
+      await seedDemoData({ db, auth });
+
+      const tempMember = await pool.query<{ role: string }>(
+        'select role from member where workspace_id = $1 and user_id = $2',
+        [workspaceId, tempUserId],
+      );
+      expect(tempMember.rows).toEqual([{ role: 'Editor' }]);
+      const demoRoles = await pool.query<{ email: string; role: string }>(
+        `select u.email, m.role
+          from member m
+          join "user" u on u.id = m.user_id
+          where m.workspace_id = $1 and u.email = any($2::text[])
+          order by u.email`,
+        [workspaceId, DEMO_EMAILS],
+      );
+      expect(demoRoles.rows).toEqual([
+        { email: 'editor@example.com', role: 'Editor' },
+        { email: 'owner@example.com', role: 'Owner' },
+        { email: 'viewer@example.com', role: 'Viewer' },
+      ]);
+      const ownerCount = await pool.query<{ count: number }>(
+        'select count(*)::int as count from member where workspace_id = $1 and role = $2',
+        [workspaceId, 'Owner'],
+      );
+      expect(ownerCount.rows[0]?.count).toBe(1);
+    } finally {
+      await pool.query('delete from member where workspace_id = $1 and user_id = $2', [
+        workspaceId,
+        tempUserId,
+      ]);
+      await pool.query('delete from "user" where id = $1', [tempUserId]);
+      createdUserIds.delete(tempUserId);
+    }
+
+    // Swap demo Ownership: Editor becomes Owner while the seeded Owner is demoted.
+    await pool.query('update member set role = $1 where workspace_id = $2 and user_id = $3', [
+      'Editor',
+      workspaceId,
+      ownerId,
+    ]);
+    await pool.query('update member set role = $1 where workspace_id = $2 and user_id = $3', [
+      'Owner',
+      workspaceId,
+      editorId,
+    ]);
+    await seedDemoData({ db, auth });
+
+    expect(await demoMembershipSnapshot()).toEqual([
+      { email: 'editor@example.com', name: '李工', role: 'Editor' },
+      { email: 'owner@example.com', name: '周站长', role: 'Owner' },
+      { email: 'viewer@example.com', name: '王工', role: 'Viewer' },
+    ]);
+    expect((await demoCounts()).owners).toBe(1);
+
+    const { response, cookie } = await signIn('owner@example.com', DEMO_PASSWORD);
+    expect(response.status).toBe(200);
+    const me = await request('/api/me', { headers: { cookie: cookie! } });
+    expect(me.status).toBe(200);
+    expect(await me.json()).toMatchObject({
+      workspace: { name: DEMO_WORKSPACE_NAME, slug: DEMO_WORKSPACE_SLUG, role: 'Owner' },
+    });
+  });
+
   it('keeps the sample Workspace active when a demo User already belongs to other Workspaces', async () => {
     await seedDemoData({ db, auth });
 
@@ -270,18 +587,25 @@ describe('Demo seed (real PostgreSQL)', () => {
       'owner@example.com',
     ]);
     const ownerId = ownerResult.rows[0]!.id;
+    const extraWorkspaceId = `workspace-extra-test-${randomUUID()}`;
+    const extraMemberId = `member-extra-test-${randomUUID()}`;
+    const extraSlug = `extra-test-${randomUUID()}`;
+    createdWorkspaceIds.add(extraWorkspaceId);
+
+    await pool.query('insert into workspace (id, name, slug) values ($1, $2, $3)', [
+      extraWorkspaceId,
+      '其他空间',
+      extraSlug,
+    ]);
     await pool.query(
-      "insert into workspace (id, name, slug) values ('workspace-extra-test', '其他空间', 'extra-test')",
-    );
-    await pool.query(
-      "insert into member (id, workspace_id, user_id, role) values ('member-extra-test', 'workspace-extra-test', $1, 'Owner')",
-      [ownerId],
+      'insert into member (id, workspace_id, user_id, role) values ($1, $2, $3, $4)',
+      [extraMemberId, extraWorkspaceId, ownerId, 'Owner'],
     );
     // Make the extra membership older than the sample one to simulate a User who
     // signed up before the demo Workspace was seeded.
-    await pool.query(
-      "update member set created_at = now() - interval '1 day' where id = 'member-extra-test'",
-    );
+    await pool.query("update member set created_at = now() - interval '1 day' where id = $1", [
+      extraMemberId,
+    ]);
     await pool.query(
       'update member set created_at = now() where workspace_id = (select id from workspace where slug = $1) and user_id = $2',
       [DEMO_WORKSPACE_SLUG, ownerId],
@@ -297,6 +621,7 @@ describe('Demo seed (real PostgreSQL)', () => {
       workspace: { name: DEMO_WORKSPACE_NAME, slug: DEMO_WORKSPACE_SLUG, role: 'Owner' },
     });
 
-    await pool.query("delete from workspace where id = 'workspace-extra-test'");
+    await pool.query('delete from workspace where id = $1', [extraWorkspaceId]);
+    createdWorkspaceIds.delete(extraWorkspaceId);
   });
 });

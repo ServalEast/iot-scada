@@ -96,8 +96,10 @@ async function ensureDemoWorkspace(db: Database): Promise<SeedDemoDataResult['wo
   return workspace;
 }
 
+type AuthContext = Awaited<Auth['$context']>;
+
 async function verifyPassword(
-  context: Awaited<Auth['$context']>,
+  context: AuthContext,
   hash: string,
   password: string,
 ): Promise<boolean> {
@@ -108,12 +110,20 @@ async function verifyPassword(
   }
 }
 
+/**
+ * Uses Better Auth 1.7.32's non-public `AuthContext` internals
+ * (`internalAdapter.findCredentialAccount/linkAccount/updatePassword` and
+ * `password.hash/verify`) to repair credential accounts; Better Auth 1.7.32
+ * exposes no public API for updating an existing credential account during
+ * seeding. Sign-in through the real auth route is covered by
+ * `tests/seed.test.ts`; re-verify this coupling when upgrading Better Auth.
+ */
 async function ensureDemoUser(
   db: Database,
   auth: Auth,
+  context: AuthContext,
   definition: DemoUserDefinition,
 ): Promise<SeededDemoUser> {
-  const context = await auth.$context;
   const [existing] = await db
     .select({
       id: schema.user.id,
@@ -241,11 +251,12 @@ async function ensureDemoMembership(
  * repairs missing or drifted demo records without creating duplicates.
  */
 export async function seedDemoData({ db, auth }: SeedDemoDataDeps): Promise<SeedDemoDataResult> {
+  const context = await auth.$context;
   const workspace = await ensureDemoWorkspace(db);
   const users: SeededDemoUser[] = [];
 
   for (const definition of DEMO_USERS) {
-    users.push(await ensureDemoUser(db, auth, definition));
+    users.push(await ensureDemoUser(db, auth, context, definition));
   }
 
   const owner = users.find((user) => user.role === 'Owner');

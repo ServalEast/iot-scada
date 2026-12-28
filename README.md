@@ -25,7 +25,8 @@ Devices, MQTT ingestion, time-series telemetry, SCADA canvases, dashboards, and 
 ├── GLOSSARY.md / GLOSSARY.zh.md   # Canonical domain vocabulary
 ├── README.md / README.zh.md       # This quickstart guide
 ├── docs/
-│   └── adr/                       # Architecture Decision Records
+│   ├── adr/                       # Architecture Decision Records
+│   └── agents/                    # Issue tracker, triage, domain, and UI design agent guides
 └── code/                          # pnpm workspaces monorepo
     ├── .env.example               # Local environment template
     ├── docker-compose.yml         # Local PostgreSQL 16 service
@@ -95,7 +96,7 @@ pnpm db:down      # stop local PostgreSQL
 
 `pnpm db:migrate` can be re-run safely. `pnpm db:generate` generates a new Drizzle migration after schema changes.
 
-`pnpm db:seed` is strictly idempotent: running it repeatedly produces no duplicates or errors and repairs missing or drifted demo records (workspace name, **Membership** **Roles**, credential accounts, and the demo password). It seeds one sample **Workspace** named `城东污水处理站` with exactly three demo **Members**:
+`pnpm db:seed` is strictly idempotent: running it repeatedly produces no duplicates or errors and repairs missing or drifted demo records (**Workspace** name, **Member** **Roles**, credential accounts, and the demo password). It seeds one sample **Workspace** named `城东污水处理站` with exactly three demo **Members**:
 
 | Role     | Email                | Password       | Display name |
 | -------- | -------------------- | -------------- | ------------ |
