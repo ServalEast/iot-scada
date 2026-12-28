@@ -1,20 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { fetchMe, meQueryKey } from '@/lib/api';
+import { fetchMe, meQueryKey, workspacesQueryKey } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import { sessionQueryKey, useAuthSession } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import { SystemStatus } from './system-status';
 import { ThemeSwitcher } from './theme-switcher';
-
-const currentPageLabel = '成员与邀请';
-
-const navItems = [
-  { label: '成员与邀请', active: true },
-  { label: '空间设置', active: false },
-  { label: '个人资料', active: false },
-] as const;
+import { WorkspaceSwitcher } from './workspace-switcher';
 
 const futureNavItems = [
   { label: '设备接入', milestone: 'M2' },
@@ -23,7 +16,16 @@ const futureNavItems = [
   { label: '告警通知', milestone: 'M4' },
 ] as const;
 
+const navLinkClassName = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    'flex h-9 items-center rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    isActive
+      ? 'bg-brand-soft text-brand-soft-foreground'
+      : 'text-ink-secondary hover:bg-subtle hover:text-ink',
+  );
+
 export function AppShell() {
+  const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const session = useAuthSession();
@@ -42,11 +44,15 @@ export function AppShell() {
     onSuccess: () => {
       queryClient.setQueryData(sessionQueryKey, null);
       queryClient.removeQueries({ queryKey: meQueryKey });
+      queryClient.removeQueries({ queryKey: workspacesQueryKey });
       navigate('/login', { replace: true });
     },
   });
 
-  const workspaceName = meQuery.data?.workspace.name ?? '加载中…';
+  const currentPageLabel = location.pathname.startsWith('/settings') ? '空间设置' : '成员与邀请';
+  const workspaceName =
+    meQuery.data?.workspace.name ?? (meQuery.isError ? '暂无 Workspace' : '加载中…');
+  const activeWorkspaceId = meQuery.data?.workspace.id;
   const user = meQuery.data?.user ?? session.data?.user;
   const displayName = user?.name ?? '';
   const avatarInitial = displayName.trim().slice(0, 1) || '用';
@@ -66,43 +72,29 @@ export function AppShell() {
         </div>
 
         <div className="mt-3 px-3.5">
-          <button
-            type="button"
-            title="工作空间切换将在后续版本提供"
-            className="flex h-9 w-full items-center justify-between gap-2 rounded-md bg-subtle px-2.5 text-sm font-medium text-ink transition-colors hover:bg-line/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="truncate">{workspaceName}</span>
-            <span aria-hidden="true" className="text-xs text-ink-secondary">
-              ▾
-            </span>
-          </button>
-          <button
-            type="button"
-            title="新建 Workspace 将在后续版本提供"
-            className="mt-2 flex h-7 w-full items-center gap-1 rounded-sm px-2 text-xs font-medium text-brand transition-colors hover:text-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            + 新建 Workspace
-          </button>
+          <p className="mb-1.5 text-[11px] font-medium leading-[1.2] text-ink-muted">
+            当前 Workspace
+          </p>
+          <WorkspaceSwitcher workspaceName={workspaceName} activeWorkspaceId={activeWorkspaceId} />
         </div>
 
         <nav aria-label="主导航" className="mt-4 px-3">
           <ul className="flex flex-col gap-1">
-            {navItems.map((item) => (
-              <li key={item.label}>
-                <a
-                  href="#"
-                  aria-current={item.active ? 'page' : undefined}
-                  className={cn(
-                    'flex h-9 items-center rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    item.active
-                      ? 'bg-brand-soft text-brand-soft-foreground'
-                      : 'text-ink-secondary hover:bg-subtle hover:text-ink',
-                  )}
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
+            <li>
+              <NavLink to="/" end className={navLinkClassName}>
+                成员与邀请
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/settings" className={navLinkClassName}>
+                空间设置
+              </NavLink>
+            </li>
+            <li>
+              <span className="flex h-9 items-center rounded-md px-2.5 text-sm font-medium text-ink-secondary">
+                个人资料
+              </span>
+            </li>
           </ul>
           <ul aria-label="即将推出的功能" className="mt-5 flex flex-col gap-1">
             {futureNavItems.map((item) => (
@@ -160,17 +152,7 @@ export function AppShell() {
         </header>
 
         <main className="flex-1 p-6">
-          <section className="rounded-lg border border-line bg-surface p-6">
-            <h1 className="text-2xl font-bold leading-tight text-ink">成员与邀请</h1>
-            <p className="mt-2 text-sm text-ink-secondary">
-              应用外壳已就绪。成员列表、角色控制、邀请链接与空间设置将在后续版本中接入。
-            </p>
-            <div className="mt-6">
-              <Button disabled title="即将在后续版本提供">
-                + 生成邀请链接
-              </Button>
-            </div>
-          </section>
+          <Outlet />
         </main>
       </div>
     </div>

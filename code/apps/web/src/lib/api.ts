@@ -1,9 +1,20 @@
 import type { AppType } from '@iot-scada/api';
 import {
+  deleteWorkspaceResponseSchema,
   healthResponseSchema,
   meResponseSchema,
+  workspaceListResponseSchema,
+  workspaceMembersResponseSchema,
+  workspaceResponseSchema,
+  type CreateWorkspaceInput,
+  type DeleteWorkspaceResponse,
   type HealthResponse,
   type MeResponse,
+  type TransferWorkspaceOwnershipInput,
+  type UpdateWorkspaceInput,
+  type WorkspaceListResponse,
+  type WorkspaceMembersResponse,
+  type WorkspaceResponse,
 } from '@iot-scada/shared';
 import { hc } from 'hono/client';
 
@@ -16,6 +27,46 @@ export const apiClient = hc<AppType>(apiBaseUrl, {
 });
 
 export const meQueryKey = ['me'] as const;
+export const workspacesQueryKey = ['workspaces'] as const;
+export const workspaceMembersQueryKey = (workspaceId: string) =>
+  ['workspaces', workspaceId, 'members'] as const;
+
+const API_ERROR_MESSAGES: Record<string, string> = {
+  unauthorized: '登录状态已失效，请重新登录',
+  forbidden: '无权执行此操作（仅 Owner 可管理 Workspace）',
+  workspace_not_found: 'Workspace 不存在或已被删除',
+  invalid_request: '输入内容无效，请检查后重试',
+  name_confirmation_mismatch: '空间名称不匹配，请输入完整且准确的 Workspace 名称',
+  cannot_transfer_to_self: '不能将所有权转让给自己',
+  member_not_found: '目标 Member 不存在或不属于当前 Workspace',
+  already_owner: '该 Member 已经是 Owner',
+  internal_server_error: '服务器错误，请稍后重试',
+};
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string) {
+    super(API_ERROR_MESSAGES[code] ?? `请求失败（${status}）`);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  let code = 'request_failed';
+  try {
+    const data = (await response.json()) as { error?: unknown };
+    if (typeof data.error === 'string' && data.error.length > 0) {
+      code = data.error;
+    }
+  } catch {
+    // Keep the generic fallback when the body is not JSON.
+  }
+  return new ApiError(response.status, code);
+}
 
 export async function fetchHealth(): Promise<HealthResponse> {
   const response = await apiClient.api.health.$get();
@@ -26,8 +77,91 @@ export async function fetchHealth(): Promise<HealthResponse> {
 export async function fetchMe(): Promise<MeResponse> {
   const response = await apiClient.api.me.$get();
   if (!response.ok) {
-    throw new Error(`Failed to load current user (${response.status})`);
+    throw await toApiError(response);
   }
   const data: MeResponse = await response.json();
   return meResponseSchema.parse(data);
+}
+
+export async function fetchWorkspaces(): Promise<WorkspaceListResponse> {
+  const response = await apiClient.api.workspaces.$get();
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  const data: WorkspaceListResponse = await response.json();
+  return workspaceListResponseSchema.parse(data);
+}
+
+export async function createWorkspace(input: CreateWorkspaceInput): Promise<WorkspaceResponse> {
+  const response = await apiClient.api.workspaces.$post({ json: input });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  const data: WorkspaceResponse = await response.json();
+  return workspaceResponseSchema.parse(data);
+}
+
+export async function activateWorkspace(workspaceId: string): Promise<WorkspaceResponse> {
+  const response = await apiClient.api.workspaces[':id'].activate.$post({
+    param: { id: workspaceId },
+  });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  const data: WorkspaceResponse = await response.json();
+  return workspaceResponseSchema.parse(data);
+}
+
+export async function fetchWorkspaceMembers(
+  workspaceId: string,
+): Promise<WorkspaceMembersResponse> {
+  const response = await apiClient.api.workspaces[':id'].members.$get({
+    param: { id: workspaceId },
+  });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  const data: WorkspaceMembersResponse = await response.json();
+  return workspaceMembersResponseSchema.parse(data);
+}
+
+export async function updateWorkspace(
+  workspaceId: string,
+  input: UpdateWorkspaceInput,
+): Promise<WorkspaceResponse> {
+  const response = await apiClient.api.workspaces[':id'].$patch({
+    param: { id: workspaceId },
+    json: input,
+  });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  const data: WorkspaceResponse = await response.json();
+  return workspaceResponseSchema.parse(data);
+}
+
+export async function transferWorkspaceOwnership(
+  workspaceId: string,
+  input: TransferWorkspaceOwnershipInput,
+): Promise<WorkspaceResponse> {
+  const response = await apiClient.api.workspaces[':id'].transfer.$post({
+    param: { id: workspaceId },
+    json: input,
+  });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  const data: WorkspaceResponse = await response.json();
+  return workspaceResponseSchema.parse(data);
+}
+
+export async function deleteWorkspace(workspaceId: string): Promise<DeleteWorkspaceResponse> {
+  const response = await apiClient.api.workspaces[':id'].$delete({
+    param: { id: workspaceId },
+  });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  const data: DeleteWorkspaceResponse = await response.json();
+  return deleteWorkspaceResponseSchema.parse(data);
 }

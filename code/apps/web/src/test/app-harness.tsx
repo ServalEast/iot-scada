@@ -21,6 +21,14 @@ export interface StubWorkspace {
   role: 'Owner' | 'Editor' | 'Viewer';
 }
 
+export interface StubMember {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  role: 'Owner' | 'Editor' | 'Viewer';
+}
+
 export interface ApiRequestRecord {
   method: string;
   path: string;
@@ -30,6 +38,9 @@ export interface ApiRequestRecord {
 export interface ApiStubOptions {
   signedIn?: boolean;
   health?: HealthMode;
+  workspaces?: StubWorkspace[];
+  activeWorkspaceId?: string;
+  members?: StubMember[];
 }
 
 export const stubUser: StubUser = {
@@ -46,6 +57,8 @@ export const stubWorkspace: StubWorkspace = {
 };
 
 export const STUB_PASSWORD = 'Passw0rd!';
+
+const WORKSPACE_NAME_MAX_LENGTH = 50;
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -79,14 +92,59 @@ async function readRequestJson(
   return null;
 }
 
+function isValidWorkspaceName(value: unknown): value is string {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= WORKSPACE_NAME_MAX_LENGTH;
+}
+
 export function installApiStub(options: ApiStubOptions = {}) {
   const healthMode = options.health ?? 'ok';
+  const initialWorkspaces = (options.workspaces ?? [stubWorkspace]).map((workspace) => ({
+    ...workspace,
+  }));
+  const initialWorkspace =
+    initialWorkspaces.find((workspace) => workspace.id === options.activeWorkspaceId) ??
+    initialWorkspaces[0]!;
+  const initialMembers: StubMember[] = options.members
+    ? options.members.map((member) => ({ ...member }))
+    : [
+        {
+          id: 'member-owner',
+          userId: stubUser.id,
+          name: stubUser.name,
+          email: stubUser.email,
+          role: 'Owner',
+        },
+        {
+          id: 'member-editor',
+          userId: 'user-editor',
+          name: '李工',
+          email: 'editor@example.com',
+          role: 'Editor',
+        },
+        {
+          id: 'member-viewer',
+          userId: 'user-viewer',
+          name: '王总',
+          email: 'viewer@example.com',
+          role: 'Viewer',
+        },
+      ];
+
   const state = {
     signedIn: options.signedIn ?? false,
     user: { ...stubUser },
-    workspace: { ...stubWorkspace },
+    workspaces: initialWorkspaces,
+    workspace: initialWorkspace as StubWorkspace | null,
+    members: initialMembers,
   };
   const requests: ApiRequestRecord[] = [];
+  let workspaceCounter = initialWorkspaces.length;
+
+  const findWorkspace = (id: string) => state.workspaces.find((workspace) => workspace.id === id);
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const rawUrl =
@@ -109,7 +167,7 @@ export function installApiStub(options: ApiStubOptions = {}) {
           userId: state.user.id,
           token: 'session-token',
           expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
-          activeOrganizationId: state.workspace.id,
+          activeOrganizationId: state.workspace?.id ?? null,
         },
       });
     }
@@ -156,7 +214,129 @@ export function installApiStub(options: ApiStubOptions = {}) {
       if (!state.signedIn) {
         return jsonResponse({ error: 'unauthorized' }, 401);
       }
+      if (!state.workspace) {
+        return jsonResponse({ error: 'workspace_not_found' }, 404);
+      }
       return jsonResponse({ user: state.user, workspace: state.workspace });
+    }
+
+    if (method === 'GET' && url.pathname === '/api/workspaces') {
+      if (!state.signedIn) {
+        return jsonResponse({ error: 'unauthorized' }, 401);
+      }
+      return jsonResponse({ workspaces: state.workspaces });
+    }
+
+    if (method === 'POST' && url.pathname === '/api/workspaces') {
+      if (!state.signedIn) {
+        return jsonResponse({ error: 'unauthorized' }, 401);
+      }
+      if (!isValidWorkspaceName(body?.name)) {
+        return jsonResponse({ error: 'invalid_request' }, 400);
+      }
+      workspaceCounter += 1;
+      const workspace: StubWorkspace = {
+        id: `workspace-${workspaceCounter}`,
+        name: body.name.trim(),
+        slug: `workspace-${workspaceCounter}`,
+        role: 'Owner',
+      };
+      state.workspaces.push(workspace);
+      state.workspace = workspace;
+      return jsonResponse({ workspace }, 201);
+    }
+
+    const membersMatch = /^\/api\/workspaces\/([^/]+)\/members$/.exec(url.pathname);
+    if (method === 'GET' && membersMatch) {
+      if (!state.signedIn) {
+        return jsonResponse({ error: 'unauthorized' }, 401);
+      }
+      if (!findWorkspace(decodeURIComponent(membersMatch[1]!))) {
+        return jsonResponse({ error: 'forbidden' }, 403);
+      }
+      return jsonResponse({ members: state.members });
+    }
+
+    const activateMatch = /^\/api\/workspaces\/([^/]+)\/activate$/.exec(url.pathname);
+    if (method === 'POST' && activateMatch) {
+      if (!state.signedIn) {
+        return jsonResponse({ error: 'unauthorized' }, 401);
+      }
+      const workspace = findWorkspace(decodeURIComponent(activateMatch[1]!));
+      if (!workspace) {
+        return jsonResponse({ error: 'workspace_not_found' }, 404);
+      }
+      state.workspace = workspace;
+      return jsonResponse({ workspace });
+    }
+
+    const transferMatch = /^\/api\/workspaces\/([^/]+)\/transfer$/.exec(url.pathname);
+    if (method === 'POST' && transferMatch) {
+      if (!state.signedIn) {
+        return jsonResponse({ error: 'unauthorized' }, 401);
+      }
+      const workspace = findWorkspace(decodeURIComponent(transferMatch[1]!));
+      if (!workspace) {
+        return jsonResponse({ error: 'workspace_not_found' }, 404);
+      }
+      if (workspace.role !== 'Owner') {
+        return jsonResponse({ error: 'forbidden' }, 403);
+      }
+      const target = state.members.find((member) => member.id === body?.newOwnerMemberId);
+      if (!target) {
+        return jsonResponse({ error: 'member_not_found' }, 404);
+      }
+      if (target.userId === state.user.id) {
+        return jsonResponse({ error: 'cannot_transfer_to_self' }, 400);
+      }
+      if (body?.confirmationName !== workspace.name) {
+        return jsonResponse({ error: 'name_confirmation_mismatch' }, 400);
+      }
+      for (const member of state.members) {
+        if (member.userId === state.user.id && member.role === 'Owner') {
+          member.role = 'Editor';
+        }
+      }
+      target.role = 'Owner';
+      workspace.role = 'Editor';
+      return jsonResponse({ workspace });
+    }
+
+    const workspaceMatch = /^\/api\/workspaces\/([^/]+)$/.exec(url.pathname);
+    if (method === 'PATCH' && workspaceMatch) {
+      if (!state.signedIn) {
+        return jsonResponse({ error: 'unauthorized' }, 401);
+      }
+      const workspace = findWorkspace(decodeURIComponent(workspaceMatch[1]!));
+      if (!workspace) {
+        return jsonResponse({ error: 'workspace_not_found' }, 404);
+      }
+      if (workspace.role !== 'Owner') {
+        return jsonResponse({ error: 'forbidden' }, 403);
+      }
+      if (!isValidWorkspaceName(body?.name)) {
+        return jsonResponse({ error: 'invalid_request' }, 400);
+      }
+      workspace.name = body.name.trim();
+      return jsonResponse({ workspace });
+    }
+
+    if (method === 'DELETE' && workspaceMatch) {
+      if (!state.signedIn) {
+        return jsonResponse({ error: 'unauthorized' }, 401);
+      }
+      const workspace = findWorkspace(decodeURIComponent(workspaceMatch[1]!));
+      if (!workspace) {
+        return jsonResponse({ error: 'workspace_not_found' }, 404);
+      }
+      if (workspace.role !== 'Owner') {
+        return jsonResponse({ error: 'forbidden' }, 403);
+      }
+      state.workspaces = state.workspaces.filter((item) => item.id !== workspace.id);
+      if (state.workspace?.id === workspace.id) {
+        state.workspace = state.workspaces[0] ?? null;
+      }
+      return jsonResponse({ success: true });
     }
 
     if (method === 'GET' && url.pathname === '/api/health') {
