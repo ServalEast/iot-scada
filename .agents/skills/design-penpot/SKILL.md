@@ -11,9 +11,9 @@ Create and verify the milestone's core UI boards in Penpot so `/to-spec`, `/to-t
 ## Process
 
 1. **Load project context**: Read `GLOSSARY.md` (if present), relevant ADRs under `docs/adr/`, and `docs/agents/ui-design.md`.
-2. **Connect to Penpot**: Call `high_level_overview` (if not already read this session), then inspect the active Penpot file via `execute_code` to list existing pages, boards, and design tokens. If no active Penpot browser session is connected, pause and ask the user to open the target Penpot file and connect MCP.
+2. **Connect to Penpot**: Call `high_level_overview` (if not already read this session), then inspect the active Penpot file via `execute_code` to list existing pages, boards, shared libraries, and design tokens. If no active Penpot browser session is connected, reconnect the MCP plugin in the browser tab when browser control is available; otherwise pause and ask the user to open the file and connect MCP.
 3. **Agree on the board plan**: Propose the milestone's design scope (shared shell/tokens + primary screens + key dialogs, excluding trivial micro-states) and get user confirmation before drawing.
-4. **Design and visually verify**: Build or update the agreed boards in Penpot using `execute_code`, following `GLOSSARY.md` terms and the conventions in `docs/agents/ui-design.md`. Export every created or modified board with `export_shape` (`format: "png"`), inspect the rendered PNGs for overlap, clipping, alignment, and contrast defects, and fix any issues before showing the user.
+4. **Design and visually verify**: Build or update the agreed boards in Penpot using `execute_code`, reusing shared UI/icon libraries (`shadcn/ui`, `Lucide`) rather than raw rectangles or Unicode glyph icons, and following `GLOSSARY.md` terms and `docs/agents/ui-design.md`. Re-read mutated nodes to confirm persistence and coordinates, export every created or modified board with `export_shape` (`format: "png"`), inspect the rendered PNGs for overlap, clipping, alignment, and contrast defects, and fix any issues before showing the user.
 5. **Review and hand off**: Present the rendered visual summary and a handoff table containing:
    - Penpot file name and milestone page name
    - Every finalized board's name, exact `shapeId`, and covered flows

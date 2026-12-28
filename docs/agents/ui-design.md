@@ -19,13 +19,22 @@ Scope each milestone's Penpot pass to the shared app shell, design tokens, prima
 - Call `high_level_overview` once per session before calling `execute_code` or `penpot_api_info`.
 - Inspect structure, layout constraints, typography, and color tokens with `execute_code`.
 - Visually verify boards and components with `export_shape` (`format: "png"`).
-- If the MCP server reports no connected plugin session, ask the user to open the target Penpot file in the browser and ensure its MCP connection is active.
+- After mutating shapes via `execute_code` (especially `remove()` or `createShapeFromSvg`), re-read the affected nodes in a follow-up call to verify persistence and final canvas coordinates.
+- If the MCP server reports no connected plugin session (or an empty selection while a file is visibly open), reconnect the MCP plugin inside the browser tab yourself when browser control is available before asking the user.
 
 ## Penpot Organization Conventions
 
 - Group screens by milestone page (e.g., `M1 — Identity & Workspace`, `M2 — Telemetry Ingestion`).
 - Keep a dedicated `Design Tokens` page or board for shared palette, typography, spacing, and shell chrome so later milestones stay visually consistent.
 - Name pages, boards, and layers using canonical `GLOSSARY.md` terms.
+- Prefer shared Penpot libraries matching the frontend stack (`shadcn/ui` UI Kit and `Lucide` vector icons) over raw rectangles or Unicode glyph characters (`▾`, `▸`, etc.) for interactive controls and icons.
+
+## UI Change Workflow
+
+After implementation begins, do not re-run `/to-spec` or `/to-tickets` for every visual adjustment:
+
+- **Visual / local layout tweaks** (spacing, typography, colors, alignment, icons, copy): locate the target via browser element picker, a small cropped screenshot, or `penpot.selection`; update frontend code and the matching Penpot board together (using `shadcn/ui` + `lucide-react` / vector SVGs), verify HMR + tests/build, and commit on the active branch.
+- **Structural / functional changes** (new screens, fields, permission rules, or backend API changes): update the Penpot board first, record the change in the GitHub Spec/Issue (or open a new ticket), then run `/implement`.
 
 ## Downstream Consumer Rules
 
@@ -39,4 +48,4 @@ Attach the relevant Penpot page name, board name, and `shapeId` to every UI-bear
 
 ### During Frontend `/implement`
 
-Read every referenced Penpot board through the `penpot` MCP (`execute_code` for exact tokens/layout and `export_shape` for visual layout) and implement it with the project's UI stack (`Tailwind CSS` + `shadcn/ui`). Keep visual parity on layout hierarchy, spacing rhythm, and tokens; fill unwritten micro-states consistently with existing components.
+Read every referenced Penpot board through the `penpot` MCP (`execute_code` for exact tokens/layout and `export_shape` for visual layout) and implement it using real `shadcn/ui` components, `lucide-react` icons, and CSS design tokens from `index.css`—do not substitute hand-rolled modals/selects, hardcoded hex colors, or Unicode arrow characters when a library primitive exists.
