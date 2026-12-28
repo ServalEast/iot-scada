@@ -28,6 +28,9 @@ Scope each milestone's Penpot pass to the shared app shell, design tokens, prima
 - Keep a dedicated `Design Tokens` page or board for shared palette, typography, spacing, and shell chrome so later milestones stay visually consistent.
 - Name pages, boards, and layers using canonical `GLOSSARY.md` terms.
 - Prefer shared Penpot libraries matching the frontend stack (`shadcn/ui` UI Kit and `Lucide` vector icons) over raw rectangles or Unicode glyph characters (`▾`, `▸`, etc.) for interactive controls and icons.
+- **Component library sync (before drawing in `/design-penpot`):**
+  1. Audit the project's actual UI component and icon library dependencies and versions (`code/apps/web/package.json`, `components.json`, `docs/adr/`), import matching `.penpot` Shared Libraries, and link them into the active file—verify via `penpot.library.connected` returning non-zero components for each library.
+  2. When no official or community `.penpot` library exists for a dependency in use, create a reusable component library page/file in Penpot first (covering the milestone's core primitives and icons) before designing screen boards.
 
 ## UI Change Workflow
 
