@@ -11,14 +11,14 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useTheme } from '@/components/theme-context';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { ApiRequestError, changePassword, fetchMe, meQueryKey, updateProfile } from '@/lib/api';
 import { sessionQueryKey } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 
-const inputClassName =
-  'h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13px] text-ink placeholder:text-ink-muted transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:bg-subtle disabled:text-ink-secondary aria-[invalid=true]:border-danger';
-
-const labelClassName = 'text-[13px] font-medium leading-[1.2] text-ink-secondary';
+const inputClassName = '';
 
 const passwordFormSchema = z
   .object({
@@ -77,9 +77,7 @@ function FormField({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className={labelClassName}>
-        {label}
-      </label>
+      <Label htmlFor={id}>{label}</Label>
       {children}
       {error ? (
         <p id={`${id}-error`} className="text-xs leading-[1.3] text-danger">
@@ -159,7 +157,7 @@ function BasicInfoCard() {
         <div className="min-w-0 flex-1">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <FormField id="profile-name" label="昵称" error={errors.name?.message}>
-              <input
+              <Input
                 id="profile-name"
                 type="text"
                 autoComplete="nickname"
@@ -172,7 +170,7 @@ function BasicInfoCard() {
             </FormField>
 
             <FormField id="profile-email" label="邮箱（不可修改）">
-              <input
+              <Input
                 id="profile-email"
                 type="email"
                 value={email}
@@ -212,54 +210,51 @@ function AppearanceCard() {
   const { theme, setTheme } = useTheme();
 
   return (
-    <section
-      aria-labelledby="appearance-heading"
-      className="rounded-xl border border-line bg-surface p-6"
-    >
-      <h2 id="appearance-heading" className="text-base font-bold leading-tight text-ink">
-        外观主题
-      </h2>
+    <Card aria-labelledby="appearance-heading">
+      <CardContent>
+        <CardTitle id="appearance-heading">外观主题</CardTitle>
 
-      <div
-        role="group"
-        aria-label="外观主题"
-        className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-3"
-      >
-        {themeCardOptions.map((option) => {
-          const active = theme === option.value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setTheme(option.value)}
-              className={cn(
-                'flex flex-col rounded-[10px] bg-surface p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                active ? 'border-2 border-brand' : 'border border-line hover:border-ink-muted',
-              )}
-            >
-              <span className="flex items-center gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className={cn('h-6 w-8 shrink-0 rounded-[5px]', option.swatchClassName)}
-                />
-                <span
-                  className={cn(
-                    'text-[13px] font-semibold leading-[1.2]',
-                    active ? 'text-brand' : 'text-ink',
-                  )}
-                >
-                  {option.title}
+        <div
+          role="group"
+          aria-label="外观主题"
+          className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-3"
+        >
+          {themeCardOptions.map((option) => {
+            const active = theme === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setTheme(option.value)}
+                className={cn(
+                  'flex flex-col rounded-[10px] bg-surface p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  active ? 'border-2 border-brand' : 'border border-line hover:border-ink-muted',
+                )}
+              >
+                <span className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className={cn('h-6 w-8 shrink-0 rounded-[5px]', option.swatchClassName)}
+                  />
+                  <span
+                    className={cn(
+                      'text-[13px] font-semibold leading-[1.2]',
+                      active ? 'text-brand' : 'text-ink',
+                    )}
+                  >
+                    {option.title}
+                  </span>
                 </span>
-              </span>
-              <span className="mt-2 text-[11px] leading-[1.4] text-ink-secondary">
-                {option.description}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
+                <span className="mt-2 text-[11px] leading-[1.4] text-ink-secondary">
+                  {option.description}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -301,7 +296,7 @@ function PasswordCard() {
           label="当前密码"
           error={errors.currentPassword?.message}
         >
-          <input
+          <Input
             id="profile-current-password"
             type="password"
             autoComplete="current-password"
@@ -314,7 +309,7 @@ function PasswordCard() {
         </FormField>
 
         <FormField id="profile-new-password" label="新密码" error={errors.newPassword?.message}>
-          <input
+          <Input
             id="profile-new-password"
             type="password"
             autoComplete="new-password"
@@ -331,7 +326,7 @@ function PasswordCard() {
           label="确认新密码"
           error={errors.confirmPassword?.message}
         >
-          <input
+          <Input
             id="profile-confirm-password"
             type="password"
             autoComplete="new-password"

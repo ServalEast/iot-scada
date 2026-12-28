@@ -1,10 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronsUpDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { createWorkspaceSchema, type CreateWorkspaceInput } from '@iot-scada/shared';
 import { Modal } from '@/components/modal';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   activateWorkspace,
   createWorkspace,
@@ -14,9 +17,6 @@ import {
 } from '@/lib/api';
 import { sessionQueryKey } from '@/lib/auth';
 import { cn } from '@/lib/utils';
-
-const inputClassName =
-  'mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13px] text-ink placeholder:text-ink-muted transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 aria-[invalid=true]:border-danger';
 
 function CreateWorkspaceDialog({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -52,20 +52,15 @@ function CreateWorkspaceDialog({ onClose }: { onClose: () => void }) {
         className="mt-4"
         onSubmit={handleSubmit((values) => mutation.mutate(values))}
       >
-        <label
-          htmlFor="create-workspace-name"
-          className="block text-[13px] font-medium leading-[1.2] text-ink-secondary"
-        >
-          Workspace 名称
-        </label>
-        <input
+        <Label htmlFor="create-workspace-name">Workspace 名称</Label>
+        <Input
           id="create-workspace-name"
           type="text"
           autoComplete="off"
           placeholder="例如：城东污水处理站"
           aria-invalid={errors.name ? true : undefined}
           aria-describedby={errors.name ? 'create-workspace-name-error' : undefined}
-          className={inputClassName}
+          className="mt-1.5"
           {...register('name')}
         />
         {errors.name ? (
@@ -158,19 +153,7 @@ export function WorkspaceSwitcher({ workspaceName, activeWorkspaceId }: Workspac
           className="flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-line bg-subtle px-2.5 text-[13px] font-semibold text-ink transition-colors hover:border-brand/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="truncate">{workspaceName}</span>
-          <svg
-            aria-hidden="true"
-            className="size-4 shrink-0 text-ink-secondary"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M5.5 6.25 8 3.75l2.5 2.5" />
-            <path d="M5.5 9.75 8 12.25l2.5-2.5" />
-          </svg>
+          <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-ink-secondary" />
         </button>
 
         {menuOpen ? (

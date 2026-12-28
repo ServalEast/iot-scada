@@ -5,6 +5,8 @@ import { useForm } from 'react-hook-form';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { authClient } from '@/lib/auth-client';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
@@ -27,8 +29,7 @@ const registerSchema = z.object({
 type LoginValues = z.infer<typeof loginSchema>;
 type RegisterValues = z.infer<typeof registerSchema>;
 
-const inputClassName =
-  'h-[42px] w-full rounded-lg border border-line bg-surface px-3 text-[13px] text-ink placeholder:text-ink-muted transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 aria-[invalid=true]:border-danger';
+const inputClassName = 'h-[42px]';
 
 const HIGHLIGHTS = [
   {
@@ -113,9 +114,7 @@ function FormField({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-[13px] font-medium leading-[1.2] text-ink-secondary">
-        {label}
-      </label>
+      <Label htmlFor={id}>{label}</Label>
       {children}
       {error ? (
         <p id={`${id}-error`} className="text-xs leading-[1.3] text-danger">
@@ -177,7 +176,7 @@ function LoginForm({ onAuthenticated }: AuthFormProps) {
     >
       <div className="flex flex-col gap-4">
         <FormField id="login-email" label="邮箱" error={errors.email?.message}>
-          <input
+          <Input
             id="login-email"
             type="email"
             autoComplete="email"
@@ -190,7 +189,7 @@ function LoginForm({ onAuthenticated }: AuthFormProps) {
         </FormField>
 
         <FormField id="login-password" label="密码" error={errors.password?.message}>
-          <input
+          <Input
             id="login-password"
             type="password"
             autoComplete="current-password"
@@ -254,7 +253,7 @@ function RegisterForm({ onAuthenticated }: AuthFormProps) {
     >
       <div className="flex flex-col gap-4">
         <FormField id="register-name" label="姓名" error={errors.name?.message}>
-          <input
+          <Input
             id="register-name"
             type="text"
             autoComplete="name"
@@ -267,7 +266,7 @@ function RegisterForm({ onAuthenticated }: AuthFormProps) {
         </FormField>
 
         <FormField id="register-email" label="邮箱" error={errors.email?.message}>
-          <input
+          <Input
             id="register-email"
             type="email"
             autoComplete="email"
@@ -280,7 +279,7 @@ function RegisterForm({ onAuthenticated }: AuthFormProps) {
         </FormField>
 
         <FormField id="register-password" label="密码" error={errors.password?.message}>
-          <input
+          <Input
             id="register-password"
             type="password"
             autoComplete="new-password"

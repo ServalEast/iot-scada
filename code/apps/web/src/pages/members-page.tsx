@@ -7,7 +7,10 @@ import {
   type MemberSummary,
   type MeResponse,
 } from '@iot-scada/shared';
+import { ChevronDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Modal } from '@/components/modal';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { fetchMe, meQueryKey, workspaceMembersQueryKey, workspacesQueryKey } from '@/lib/api';
 import { sessionQueryKey } from '@/lib/auth';
@@ -37,14 +40,14 @@ const roleLabels: Record<InvitableRole, string> = {
   Viewer: 'Viewer（查看者）',
 };
 
-function roleBadgeClassName(role: MemberSummary['role']): string {
+function roleBadgeVariant(role: MemberSummary['role']): 'default' | 'success' | 'secondary' {
   if (role === 'Owner') {
-    return 'bg-brand-soft text-brand-soft-foreground';
+    return 'default';
   }
   if (role === 'Editor') {
-    return 'bg-[#dcfce7] text-[#15803d] dark:bg-success/20 dark:text-success';
+    return 'success';
   }
-  return 'bg-subtle text-ink-secondary';
+  return 'secondary';
 }
 
 function roleSelectClassName(role: InvitableRole): string {
@@ -124,102 +127,93 @@ function InviteModal({ workspaceId, workspaceName, initialExpiry, onClose }: Inv
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="invite-modal-title"
-        className="w-full max-w-[376px] rounded-2xl border border-line bg-surface p-6 shadow-xl"
-      >
-        <h2 id="invite-modal-title" className="text-lg font-bold leading-tight text-ink">
-          生成邀请链接
-        </h2>
-        <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-          {`复制链接分享给同事，打开后即可加入「${workspaceName}」。`}
-        </p>
+    <Modal titleId="invite-modal-title" onClose={onClose} className="max-w-[376px] rounded-2xl">
+      <h2 id="invite-modal-title" className="text-lg font-bold leading-tight text-ink">
+        生成邀请链接
+      </h2>
+      <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
+        {`复制链接分享给同事，打开后即可加入「${workspaceName}」。`}
+      </p>
 
-        <div className="mt-5">
-          <p className="text-xs font-medium text-ink-secondary">
-            预设 Role（不可直接邀请为 Owner）
-          </p>
-          <div role="radiogroup" aria-label="预设 Role" className="mt-2 grid grid-cols-2 gap-3">
-            {(['Editor', 'Viewer'] as const).map((role) => {
-              const selected = selectedRole === role;
-              return (
-                <button
-                  key={role}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={createMutation.isPending}
-                  onClick={() => {
-                    setSelectedRole(role);
-                    if (createdInvitation) {
-                      setCreatedInvitation(null);
-                      setCopied(false);
-                    }
-                  }}
-                  className={cn(
-                    'h-[42px] rounded-lg border text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
-                    selected
-                      ? 'border-brand/40 bg-brand-soft font-semibold text-brand-soft-foreground'
-                      : 'border-line bg-surface font-medium text-ink-secondary hover:bg-subtle',
-                  )}
-                >
-                  {roleLabels[role]}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="mt-5">
-          <p className="text-[13px] font-medium text-ink-secondary">链接有效期</p>
-          <div className="mt-2 flex h-10 items-center rounded-lg bg-subtle px-3 text-[13px] text-ink-secondary">
-            {`${INVITATION_TTL_DAYS} 天有效（${formatDate(previewExpiry)} 过期）`}
-          </div>
-        </div>
-
-        {createdInvitation ? (
-          <div className="mt-4">
-            <p className="text-[13px] font-medium text-ink-secondary">已生成邀请链接</p>
-            <div className="mt-2 flex h-10 items-center overflow-hidden rounded-lg bg-subtle px-3 text-[13px] text-ink-secondary">
-              <span className="truncate">{shareUrl}</span>
-            </div>
-          </div>
-        ) : null}
-
-        {error ? (
-          <p role="alert" className="mt-4 text-xs text-danger">
-            {error}
-          </p>
-        ) : null}
-
-        <div className="mt-6 flex gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-10 flex-1 rounded-lg border border-line bg-surface text-[13px] font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            关闭
-          </button>
-          <button
-            type="button"
-            disabled={createMutation.isPending}
-            onClick={handlePrimaryAction}
-            className="h-10 flex-[2] rounded-lg bg-brand-solid text-[13px] font-semibold text-white transition-colors hover:bg-brand-solid-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-          >
-            {createdInvitation
-              ? copied
-                ? '已复制'
-                : '复制链接'
-              : createMutation.isPending
-                ? '生成中…'
-                : '生成链接'}
-          </button>
+      <div className="mt-5">
+        <p className="text-xs font-medium text-ink-secondary">预设 Role（不可直接邀请为 Owner）</p>
+        <div role="radiogroup" aria-label="预设 Role" className="mt-2 grid grid-cols-2 gap-3">
+          {(['Editor', 'Viewer'] as const).map((role) => {
+            const selected = selectedRole === role;
+            return (
+              <button
+                key={role}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                disabled={createMutation.isPending}
+                onClick={() => {
+                  setSelectedRole(role);
+                  if (createdInvitation) {
+                    setCreatedInvitation(null);
+                    setCopied(false);
+                  }
+                }}
+                className={cn(
+                  'h-[42px] rounded-lg border text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
+                  selected
+                    ? 'border-brand/40 bg-brand-soft font-semibold text-brand-soft-foreground'
+                    : 'border-line bg-surface font-medium text-ink-secondary hover:bg-subtle',
+                )}
+              >
+                {roleLabels[role]}
+              </button>
+            );
+          })}
         </div>
       </div>
-    </div>
+
+      <div className="mt-5">
+        <p className="text-[13px] font-medium text-ink-secondary">链接有效期</p>
+        <div className="mt-2 flex h-10 items-center rounded-lg bg-subtle px-3 text-[13px] text-ink-secondary">
+          {`${INVITATION_TTL_DAYS} 天有效（${formatDate(previewExpiry)} 过期）`}
+        </div>
+      </div>
+
+      {createdInvitation ? (
+        <div className="mt-4">
+          <p className="text-[13px] font-medium text-ink-secondary">已生成邀请链接</p>
+          <div className="mt-2 flex h-10 items-center overflow-hidden rounded-lg bg-subtle px-3 text-[13px] text-ink-secondary">
+            <span className="truncate">{shareUrl}</span>
+          </div>
+        </div>
+      ) : null}
+
+      {error ? (
+        <p role="alert" className="mt-4 text-xs text-danger">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="mt-6 flex gap-3">
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-10 flex-1 rounded-lg border border-line bg-surface text-[13px] font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          关闭
+        </button>
+        <Button
+          type="button"
+          disabled={createMutation.isPending}
+          onClick={handlePrimaryAction}
+          className="h-10 flex-[2] rounded-lg text-[13px] font-semibold"
+        >
+          {createdInvitation
+            ? copied
+              ? '已复制'
+              : '复制链接'
+            : createMutation.isPending
+              ? '生成中…'
+              : '生成链接'}
+        </Button>
+      </div>
+    </Modal>
   );
 }
 
@@ -355,16 +349,7 @@ function MembersPageContent({ me }: { me: MeResponse }) {
           cell: ({ row }) => {
             const member = row.original;
             if (member.role === 'Owner' || !isOwner) {
-              return (
-                <span
-                  className={cn(
-                    'inline-flex h-[26px] items-center rounded-full px-3 text-[11px] font-medium',
-                    roleBadgeClassName(member.role),
-                  )}
-                >
-                  {member.role}
-                </span>
-              );
+              return <Badge variant={roleBadgeVariant(member.role)}>{member.role}</Badge>;
             }
             const editableRole = member.role as InvitableRole;
             return (
@@ -387,18 +372,10 @@ function MembersPageContent({ me }: { me: MeResponse }) {
                   <option value="Editor">Editor</option>
                   <option value="Viewer">Viewer</option>
                 </select>
-                <svg
+                <ChevronDown
                   aria-hidden="true"
                   className="pointer-events-none absolute right-2 top-1/2 size-3 -translate-y-1/2"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M4 6l4 4 4-4" />
-                </svg>
+                />
               </span>
             );
           },

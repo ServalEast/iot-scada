@@ -10,6 +10,9 @@ import {
 } from '@iot-scada/shared';
 import { Modal } from '@/components/modal';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   deleteWorkspace,
   fetchMe,
@@ -22,8 +25,7 @@ import {
 } from '@/lib/api';
 import { sessionQueryKey } from '@/lib/auth';
 
-const inputClassName =
-  'mt-1.5 block h-10 w-full rounded-lg border border-line bg-surface px-3 text-[13px] text-ink placeholder:text-ink-muted transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:bg-subtle disabled:text-ink-secondary';
+const inputClassName = 'mt-1.5';
 
 export function WorkspaceSettingsPage() {
   const navigate = useNavigate();
@@ -202,137 +204,131 @@ export function WorkspaceSettingsPage() {
       ) : null}
 
       <div className="mt-6 flex flex-col gap-5">
-        <section className="rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-base font-bold leading-[1.2] text-ink">基本信息</h2>
-          <form
-            aria-label="基本信息"
-            noValidate
-            className="mt-4"
-            onSubmit={handleSubmit((values) => {
-              setNotice(null);
-              renameMutation.mutate(values);
-            })}
-          >
-            <label
-              htmlFor="workspace-name"
-              className="block text-[13px] font-medium leading-[1.2] text-ink-secondary"
+        <Card>
+          <CardContent>
+            <CardTitle>基本信息</CardTitle>
+            <form
+              aria-label="基本信息"
+              noValidate
+              className="mt-4"
+              onSubmit={handleSubmit((values) => {
+                setNotice(null);
+                renameMutation.mutate(values);
+              })}
             >
-              Workspace 名称
-            </label>
-            <input
-              id="workspace-name"
-              type="text"
-              autoComplete="off"
-              disabled={!isOwner}
-              aria-invalid={errors.name ? true : undefined}
-              aria-describedby={errors.name ? 'workspace-name-error' : undefined}
-              className={`${inputClassName} max-w-[480px]`}
-              {...register('name')}
-            />
-            {errors.name ? (
-              <p id="workspace-name-error" className="mt-1 text-xs leading-[1.3] text-danger">
-                {errors.name.message}
-              </p>
-            ) : null}
-            {renameMutation.error ? (
-              <div
-                role="alert"
-                className="mt-4 max-w-[480px] rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger-soft-foreground"
-              >
-                {renameMutation.error.message}
+              <Label htmlFor="workspace-name">Workspace 名称</Label>
+              <Input
+                id="workspace-name"
+                type="text"
+                autoComplete="off"
+                disabled={!isOwner}
+                aria-invalid={errors.name ? true : undefined}
+                aria-describedby={errors.name ? 'workspace-name-error' : undefined}
+                className={`${inputClassName} max-w-[480px]`}
+                {...register('name')}
+              />
+              {errors.name ? (
+                <p id="workspace-name-error" className="mt-1 text-xs leading-[1.3] text-danger">
+                  {errors.name.message}
+                </p>
+              ) : null}
+              {renameMutation.error ? (
+                <div
+                  role="alert"
+                  className="mt-4 max-w-[480px] rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger-soft-foreground"
+                >
+                  {renameMutation.error.message}
+                </div>
+              ) : null}
+              <div className="mt-3">
+                <Button
+                  type="submit"
+                  disabled={!isOwner || renameMutation.isPending}
+                  className="h-10 rounded-lg px-5"
+                >
+                  {renameMutation.isPending ? '保存中…' : '保存名称'}
+                </Button>
               </div>
-            ) : null}
-            <div className="mt-3">
-              <Button
-                type="submit"
-                disabled={!isOwner || renameMutation.isPending}
-                className="h-10 rounded-lg px-5"
-              >
-                {renameMutation.isPending ? '保存中…' : '保存名称'}
-              </Button>
-            </div>
-          </form>
-        </section>
+            </form>
+          </CardContent>
+        </Card>
 
         {isOwner ? (
-          <section className="rounded-xl border border-line bg-surface p-6">
-            <h2 className="text-base font-bold leading-[1.2] text-ink">
-              转让所有权（仅 Owner 可见）
-            </h2>
-            <div className="mt-4 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-3 py-3 text-xs font-medium leading-[1.4] text-[#92400e] dark:border-warning/40 dark:bg-warning/10 dark:text-warning">
-              每个 Workspace 任意时刻有且仅有 1 名 Owner；转让后你的 Role 将自动变为 Editor。
-            </div>
-
-            <div className="mt-4">
-              <label
-                htmlFor="new-owner-select"
-                className="block text-[13px] font-medium leading-[1.2] text-ink-secondary"
-              >
-                选择新 Owner（仅限当前成员）
-              </label>
-              <select
-                id="new-owner-select"
-                value={newOwnerMemberId}
-                onChange={(event) => setSelectedOwnerId(event.target.value)}
-                disabled={membersQuery.isPending || transferCandidates.length === 0}
-                className={`${inputClassName} max-w-[480px] disabled:opacity-70`}
-              >
-                {membersQuery.isPending ? <option value="">加载中…</option> : null}
-                {!membersQuery.isPending && transferCandidates.length === 0 ? (
-                  <option value="">暂无可转让的 Member</option>
-                ) : null}
-                {transferCandidates.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {`${member.name} (${member.email} · ${member.role})`}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {membersQuery.error ? (
-              <div
-                role="alert"
-                className="mt-4 max-w-[480px] rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger-soft-foreground"
-              >
-                {membersQuery.error.message}
+          <Card>
+            <CardContent>
+              <CardTitle>转让所有权（仅 Owner 可见）</CardTitle>
+              <div className="mt-4 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-3 py-3 text-xs font-medium leading-[1.4] text-[#92400e] dark:border-warning/40 dark:bg-warning/10 dark:text-warning">
+                每个 Workspace 任意时刻有且仅有 1 名 Owner；转让后你的 Role 将自动变为 Editor。
               </div>
-            ) : null}
 
-            <div className="mt-3">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!selectedTarget || transferMutation.isPending}
-                className="h-10 rounded-lg px-5"
-                onClick={() => {
-                  transferMutation.reset();
-                  setConfirmationName('');
-                  setTransferOpen(true);
-                }}
-              >
-                发起转让
-              </Button>
-            </div>
-          </section>
+              <div className="mt-4">
+                <Label htmlFor="new-owner-select">选择新 Owner（仅限当前成员）</Label>
+                <select
+                  id="new-owner-select"
+                  value={newOwnerMemberId}
+                  onChange={(event) => setSelectedOwnerId(event.target.value)}
+                  disabled={membersQuery.isPending || transferCandidates.length === 0}
+                  className="mt-1.5 block h-10 w-full max-w-[480px] rounded-lg border border-line bg-surface px-3 text-[13px] text-ink transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:bg-subtle disabled:text-ink-secondary disabled:opacity-70"
+                >
+                  {membersQuery.isPending ? <option value="">加载中…</option> : null}
+                  {!membersQuery.isPending && transferCandidates.length === 0 ? (
+                    <option value="">暂无可转让的 Member</option>
+                  ) : null}
+                  {transferCandidates.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {`${member.name} (${member.email} · ${member.role})`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {membersQuery.error ? (
+                <div
+                  role="alert"
+                  className="mt-4 max-w-[480px] rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger-soft-foreground"
+                >
+                  {membersQuery.error.message}
+                </div>
+              ) : null}
+
+              <div className="mt-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!selectedTarget || transferMutation.isPending}
+                  className="h-10 rounded-lg px-5"
+                  onClick={() => {
+                    transferMutation.reset();
+                    setConfirmationName('');
+                    setTransferOpen(true);
+                  }}
+                >
+                  发起转让
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         ) : null}
 
         {isOwner ? (
-          <section className="rounded-xl border border-[#fca5a5] bg-surface p-6 dark:border-danger/40">
-            <h2 className="text-base font-bold leading-[1.2] text-danger">危险区域</h2>
-            <p className="mt-3 text-[13px] leading-[1.4] text-ink-secondary">
-              删除工作空间将永久移除该空间下的所有成员关系、邀请链接与关联数据，操作不可恢复。
-            </p>
-            <div className="mt-4">
-              <Button
-                type="button"
-                variant="destructive"
-                className="h-10 rounded-lg px-5"
-                onClick={openDeleteModal}
-              >
-                删除工作空间
-              </Button>
-            </div>
-          </section>
+          <Card className="border-[#fca5a5] dark:border-danger/40">
+            <CardContent>
+              <CardTitle className="text-danger">危险区域</CardTitle>
+              <p className="mt-3 text-[13px] leading-[1.4] text-ink-secondary">
+                删除工作空间将永久移除该空间下的所有成员关系、邀请链接与关联数据，操作不可恢复。
+              </p>
+              <div className="mt-4">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  className="h-10 rounded-lg px-5"
+                  onClick={openDeleteModal}
+                >
+                  删除工作空间
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         ) : null}
       </div>
 
@@ -352,13 +348,8 @@ export function WorkspaceSettingsPage() {
               submitTransfer();
             }}
           >
-            <label
-              htmlFor="transfer-confirmation-name"
-              className="block text-[13px] font-medium leading-[1.2] text-ink-secondary"
-            >
-              请输入空间名称以确认
-            </label>
-            <input
+            <Label htmlFor="transfer-confirmation-name">请输入空间名称以确认</Label>
+            <Input
               id="transfer-confirmation-name"
               type="text"
               autoComplete="off"
