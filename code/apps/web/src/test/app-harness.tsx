@@ -140,6 +140,7 @@ export function installApiStub(options: ApiStubOptions = {}) {
     workspaces: initialWorkspaces,
     workspace: initialWorkspace as StubWorkspace | null,
     members: initialMembers,
+    password: STUB_PASSWORD,
   };
   const requests: ApiRequestRecord[] = [];
   let workspaceCounter = initialWorkspaces.length;
@@ -175,7 +176,7 @@ export function installApiStub(options: ApiStubOptions = {}) {
     if (method === 'POST' && url.pathname === '/api/auth/sign-in/email') {
       const email = typeof body?.email === 'string' ? body.email : '';
       const password = typeof body?.password === 'string' ? body.password : '';
-      if (email === stubUser.email && password === STUB_PASSWORD) {
+      if (email === stubUser.email && password === state.password) {
         state.signedIn = true;
         return jsonResponse({ token: 'session-token', user: state.user });
       }
@@ -218,6 +219,37 @@ export function installApiStub(options: ApiStubOptions = {}) {
         return jsonResponse({ error: 'workspace_not_found' }, 404);
       }
       return jsonResponse({ user: state.user, workspace: state.workspace });
+    }
+
+    if (method === 'PATCH' && url.pathname === '/api/me') {
+      if (!state.signedIn) {
+        return jsonResponse({ error: 'unauthorized' }, 401);
+      }
+      if (!state.workspace) {
+        return jsonResponse({ error: 'workspace_not_found' }, 404);
+      }
+      const name = typeof body?.name === 'string' ? body.name.trim() : '';
+      if (!name) {
+        return jsonResponse({ error: 'validation_error', message: '请输入昵称' }, 400);
+      }
+      state.user = { ...state.user, name };
+      return jsonResponse({ user: state.user, workspace: state.workspace });
+    }
+
+    if (method === 'POST' && url.pathname === '/api/me/password') {
+      if (!state.signedIn) {
+        return jsonResponse({ error: 'unauthorized' }, 401);
+      }
+      const currentPassword = typeof body?.currentPassword === 'string' ? body.currentPassword : '';
+      const newPassword = typeof body?.newPassword === 'string' ? body.newPassword : '';
+      if (currentPassword !== state.password) {
+        return jsonResponse({ error: 'invalid_current_password', message: '当前密码不正确' }, 400);
+      }
+      if (newPassword.length < 8) {
+        return jsonResponse({ error: 'validation_error', message: '新密码至少需要 8 位' }, 400);
+      }
+      state.password = newPassword;
+      return jsonResponse({ status: true });
     }
 
     if (method === 'GET' && url.pathname === '/api/workspaces') {

@@ -103,3 +103,33 @@ export const deleteWorkspaceResponseSchema = z.object({
 });
 
 export type DeleteWorkspaceResponse = z.infer<typeof deleteWorkspaceResponseSchema>;
+
+export const displayNameSchema = z
+  .string({ error: '请输入昵称' })
+  .trim()
+  .min(1, '请输入昵称')
+  .max(50, '昵称不能超过 50 个字符');
+
+export const updateProfileSchema = z.object({
+  name: displayNameSchema,
+});
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+export const MIN_PASSWORD_LENGTH = 8;
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string({ error: '请输入当前密码' }).min(1, '请输入当前密码'),
+  newPassword: z
+    .string({ error: '请输入新密码' })
+    .min(MIN_PASSWORD_LENGTH, '新密码至少需要 8 位')
+    .max(128, '新密码不能超过 128 个字符'),
+});
+
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+export const changePasswordResponseSchema = z.object({
+  status: z.literal(true),
+});
+
+export type ChangePasswordResponse = z.infer<typeof changePasswordResponseSchema>;

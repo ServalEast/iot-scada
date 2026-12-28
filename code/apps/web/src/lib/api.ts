@@ -1,16 +1,19 @@
 import type { AppType } from '@iot-scada/api';
 import {
+  changePasswordResponseSchema,
   deleteWorkspaceResponseSchema,
   healthResponseSchema,
   meResponseSchema,
   workspaceListResponseSchema,
   workspaceMembersResponseSchema,
   workspaceResponseSchema,
+  type ChangePasswordInput,
   type CreateWorkspaceInput,
   type DeleteWorkspaceResponse,
   type HealthResponse,
   type MeResponse,
   type TransferWorkspaceOwnershipInput,
+  type UpdateProfileInput,
   type UpdateWorkspaceInput,
   type WorkspaceListResponse,
   type WorkspaceMembersResponse,
@@ -43,29 +46,37 @@ const API_ERROR_MESSAGES: Record<string, string> = {
   internal_server_error: '服务器错误，请稍后重试',
 };
 
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code: string;
+interface ApiErrorBody {
+  error?: string;
+  message?: string;
+}
 
-  constructor(status: number, code: string) {
-    super(API_ERROR_MESSAGES[code] ?? `请求失败（${status}）`);
-    this.name = 'ApiError';
+export class ApiRequestError extends Error {
+  readonly status: number;
+  readonly code?: string;
+
+  constructor(status: number, code?: string, message?: string) {
+    super(message ?? code ?? `Request failed (${status})`);
+    this.name = 'ApiRequestError';
     this.status = status;
     this.code = code;
   }
 }
 
-async function toApiError(response: Response): Promise<ApiError> {
-  let code = 'request_failed';
+async function toApiRequestError(response: Response): Promise<ApiRequestError> {
+  let body: ApiErrorBody | null;
   try {
-    const data = (await response.json()) as { error?: unknown };
-    if (typeof data.error === 'string' && data.error.length > 0) {
-      code = data.error;
-    }
+    body = (await response.json()) as ApiErrorBody;
   } catch {
-    // Keep the generic fallback when the body is not JSON.
+    body = null;
   }
-  return new ApiError(response.status, code);
+  const code = body?.error;
+  const fallback = code ? API_ERROR_MESSAGES[code] : undefined;
+  return new ApiRequestError(
+    response.status,
+    code,
+    body?.message ?? fallback ?? `请求失败（${response.status}）`,
+  );
 }
 
 export async function fetchHealth(): Promise<HealthResponse> {
@@ -77,7 +88,7 @@ export async function fetchHealth(): Promise<HealthResponse> {
 export async function fetchMe(): Promise<MeResponse> {
   const response = await apiClient.api.me.$get();
   if (!response.ok) {
-    throw await toApiError(response);
+    throw await toApiRequestError(response);
   }
   const data: MeResponse = await response.json();
   return meResponseSchema.parse(data);
@@ -86,7 +97,7 @@ export async function fetchMe(): Promise<MeResponse> {
 export async function fetchWorkspaces(): Promise<WorkspaceListResponse> {
   const response = await apiClient.api.workspaces.$get();
   if (!response.ok) {
-    throw await toApiError(response);
+    throw await toApiRequestError(response);
   }
   const data: WorkspaceListResponse = await response.json();
   return workspaceListResponseSchema.parse(data);
@@ -95,7 +106,7 @@ export async function fetchWorkspaces(): Promise<WorkspaceListResponse> {
 export async function createWorkspace(input: CreateWorkspaceInput): Promise<WorkspaceResponse> {
   const response = await apiClient.api.workspaces.$post({ json: input });
   if (!response.ok) {
-    throw await toApiError(response);
+    throw await toApiRequestError(response);
   }
   const data: WorkspaceResponse = await response.json();
   return workspaceResponseSchema.parse(data);
@@ -106,7 +117,7 @@ export async function activateWorkspace(workspaceId: string): Promise<WorkspaceR
     param: { id: workspaceId },
   });
   if (!response.ok) {
-    throw await toApiError(response);
+    throw await toApiRequestError(response);
   }
   const data: WorkspaceResponse = await response.json();
   return workspaceResponseSchema.parse(data);
@@ -119,7 +130,7 @@ export async function fetchWorkspaceMembers(
     param: { id: workspaceId },
   });
   if (!response.ok) {
-    throw await toApiError(response);
+    throw await toApiRequestError(response);
   }
   const data: WorkspaceMembersResponse = await response.json();
   return workspaceMembersResponseSchema.parse(data);
@@ -134,7 +145,7 @@ export async function updateWorkspace(
     json: input,
   });
   if (!response.ok) {
-    throw await toApiError(response);
+    throw await toApiRequestError(response);
   }
   const data: WorkspaceResponse = await response.json();
   return workspaceResponseSchema.parse(data);
@@ -149,7 +160,7 @@ export async function transferWorkspaceOwnership(
     json: input,
   });
   if (!response.ok) {
-    throw await toApiError(response);
+    throw await toApiRequestError(response);
   }
   const data: WorkspaceResponse = await response.json();
   return workspaceResponseSchema.parse(data);
@@ -160,8 +171,26 @@ export async function deleteWorkspace(workspaceId: string): Promise<DeleteWorksp
     param: { id: workspaceId },
   });
   if (!response.ok) {
-    throw await toApiError(response);
+    throw await toApiRequestError(response);
   }
   const data: DeleteWorkspaceResponse = await response.json();
   return deleteWorkspaceResponseSchema.parse(data);
+}
+
+export async function updateProfile(input: UpdateProfileInput): Promise<MeResponse> {
+  const response = await apiClient.api.me.$patch({ json: input });
+  if (!response.ok) {
+    throw await toApiRequestError(response);
+  }
+  const data: unknown = await response.json();
+  return meResponseSchema.parse(data);
+}
+
+export async function changePassword(input: ChangePasswordInput): Promise<void> {
+  const response = await apiClient.api.me.password.$post({ json: input });
+  if (!response.ok) {
+    throw await toApiRequestError(response);
+  }
+  const data: unknown = await response.json();
+  changePasswordResponseSchema.parse(data);
 }

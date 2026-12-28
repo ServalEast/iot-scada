@@ -9,6 +9,12 @@ import { SystemStatus } from './system-status';
 import { ThemeSwitcher } from './theme-switcher';
 import { WorkspaceSwitcher } from './workspace-switcher';
 
+const navItems = [
+  { label: '成员与邀请', to: '/', end: true },
+  { label: '空间设置', to: '/settings', end: false },
+  { label: '个人资料', to: '/profile', end: false },
+] as const;
+
 const futureNavItems = [
   { label: '设备接入', milestone: 'M2' },
   { label: '组态画布', milestone: 'M3' },
@@ -49,7 +55,13 @@ export function AppShell() {
     },
   });
 
-  const currentPageLabel = location.pathname.startsWith('/settings') ? '空间设置' : '成员与邀请';
+  const isProfilePage = location.pathname === '/profile';
+  const isSettingsPage = location.pathname.startsWith('/settings');
+  const currentPageLabel = isProfilePage
+    ? '个人资料与安全'
+    : isSettingsPage
+      ? '空间设置'
+      : '成员与邀请';
   const workspaceName =
     meQuery.data?.workspace.name ?? (meQuery.isError ? '暂无 Workspace' : '加载中…');
   const activeWorkspaceId = meQuery.data?.workspace.id;
@@ -57,6 +69,9 @@ export function AppShell() {
   const displayName = user?.name ?? '';
   const avatarInitial = displayName.trim().slice(0, 1) || '用';
   const role = meQuery.data?.workspace.role;
+  const breadcrumb = isProfilePage
+    ? `个人账号 / ${currentPageLabel}`
+    : `${workspaceName} / ${currentPageLabel}`;
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
@@ -80,21 +95,13 @@ export function AppShell() {
 
         <nav aria-label="主导航" className="mt-4 px-3">
           <ul className="flex flex-col gap-1">
-            <li>
-              <NavLink to="/" end className={navLinkClassName}>
-                成员与邀请
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/settings" className={navLinkClassName}>
-                空间设置
-              </NavLink>
-            </li>
-            <li>
-              <span className="flex h-9 items-center rounded-md px-2.5 text-sm font-medium text-ink-secondary">
-                个人资料
-              </span>
-            </li>
+            {navItems.map((item) => (
+              <li key={item.label}>
+                <NavLink to={item.to} end={item.end} className={navLinkClassName}>
+                  {item.label}
+                </NavLink>
+              </li>
+            ))}
           </ul>
           <ul aria-label="即将推出的功能" className="mt-5 flex flex-col gap-1">
             {futureNavItems.map((item) => (
@@ -117,9 +124,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-[50px] shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-5">
-          <div className="min-w-0 truncate text-sm text-ink-secondary">
-            {`${workspaceName} / ${currentPageLabel}`}
-          </div>
+          <div className="min-w-0 truncate text-sm text-ink-secondary">{breadcrumb}</div>
           <div className="flex items-center gap-3">
             <ThemeSwitcher />
             <div className="flex items-center gap-2" aria-label="当前用户" title={user?.email}>
