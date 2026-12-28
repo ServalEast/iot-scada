@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { fetchMe, meQueryKey } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
@@ -8,12 +9,10 @@ import { cn } from '@/lib/utils';
 import { SystemStatus } from './system-status';
 import { ThemeSwitcher } from './theme-switcher';
 
-const currentPageLabel = '成员与邀请';
-
 const navItems = [
-  { label: '成员与邀请', active: true },
-  { label: '空间设置', active: false },
-  { label: '个人资料', active: false },
+  { label: '成员与邀请', to: '/', page: 'members' },
+  { label: '空间设置', to: '/settings', page: 'settings' },
+  { label: '个人资料', to: '/profile', page: 'profile' },
 ] as const;
 
 const futureNavItems = [
@@ -23,14 +22,19 @@ const futureNavItems = [
   { label: '告警通知', milestone: 'M4' },
 ] as const;
 
-export function AppShell() {
+export function AppShell({ children }: { children?: ReactNode }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const session = useAuthSession();
   const meQuery = useQuery({
     queryKey: meQueryKey,
     queryFn: fetchMe,
   });
+
+  const isProfilePage = location.pathname === '/profile';
+  const activePage = isProfilePage ? 'profile' : 'members';
+  const currentPageLabel = isProfilePage ? '个人资料与安全' : '成员与邀请';
 
   const signOutMutation = useMutation({
     mutationFn: async () => {
@@ -51,6 +55,7 @@ export function AppShell() {
   const displayName = user?.name ?? '';
   const avatarInitial = displayName.trim().slice(0, 1) || '用';
   const role = meQuery.data?.workspace.role;
+  const breadcrumb = isProfilePage ? '个人账号 / 个人资料与安全' : `${workspaceName} / 成员与邀请`;
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
@@ -87,22 +92,25 @@ export function AppShell() {
 
         <nav aria-label="主导航" className="mt-4 px-3">
           <ul className="flex flex-col gap-1">
-            {navItems.map((item) => (
-              <li key={item.label}>
-                <a
-                  href="#"
-                  aria-current={item.active ? 'page' : undefined}
-                  className={cn(
-                    'flex h-9 items-center rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    item.active
-                      ? 'bg-brand-soft text-brand-soft-foreground'
-                      : 'text-ink-secondary hover:bg-subtle hover:text-ink',
-                  )}
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
+            {navItems.map((item) => {
+              const active = item.page === activePage;
+              return (
+                <li key={item.label}>
+                  <Link
+                    to={item.to}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex h-9 items-center rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      active
+                        ? 'bg-brand-soft text-brand-soft-foreground'
+                        : 'text-ink-secondary hover:bg-subtle hover:text-ink',
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
           <ul aria-label="即将推出的功能" className="mt-5 flex flex-col gap-1">
             {futureNavItems.map((item) => (
@@ -125,9 +133,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-[50px] shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-5">
-          <div className="min-w-0 truncate text-sm text-ink-secondary">
-            {`${workspaceName} / ${currentPageLabel}`}
-          </div>
+          <div className="min-w-0 truncate text-sm text-ink-secondary">{breadcrumb}</div>
           <div className="flex items-center gap-3">
             <ThemeSwitcher />
             <div className="flex items-center gap-2" aria-label="当前用户" title={user?.email}>
@@ -160,17 +166,19 @@ export function AppShell() {
         </header>
 
         <main className="flex-1 p-6">
-          <section className="rounded-lg border border-line bg-surface p-6">
-            <h1 className="text-2xl font-bold leading-tight text-ink">成员与邀请</h1>
-            <p className="mt-2 text-sm text-ink-secondary">
-              应用外壳已就绪。成员列表、角色控制、邀请链接与空间设置将在后续版本中接入。
-            </p>
-            <div className="mt-6">
-              <Button disabled title="即将在后续版本提供">
-                + 生成邀请链接
-              </Button>
-            </div>
-          </section>
+          {children ?? (
+            <section className="rounded-lg border border-line bg-surface p-6">
+              <h1 className="text-2xl font-bold leading-tight text-ink">{currentPageLabel}</h1>
+              <p className="mt-2 text-sm text-ink-secondary">
+                应用外壳已就绪。成员列表、角色控制、邀请链接与空间设置将在后续版本中接入。
+              </p>
+              <div className="mt-6">
+                <Button disabled title="即将在后续版本提供">
+                  + 生成邀请链接
+                </Button>
+              </div>
+            </section>
+          )}
         </main>
       </div>
     </div>

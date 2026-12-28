@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/app-shell';
 import { RequireAuth } from '@/components/require-auth';
 import { AuthPage } from '@/pages/auth-page';
+import { ProfilePage } from '@/pages/profile-page';
 
 export default function App() {
   return (
@@ -12,6 +13,16 @@ export default function App() {
         element={
           <RequireAuth>
             <AppShell />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <RequireAuth>
+            <AppShell>
+              <ProfilePage />
+            </AppShell>
           </RequireAuth>
         }
       />
