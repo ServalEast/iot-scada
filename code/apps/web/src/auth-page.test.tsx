@@ -96,7 +96,7 @@ describe('Auth screen', () => {
     await user.click(within(form).getByRole('button', { name: '登录' }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请' }),
+      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
     ).toBeInTheDocument();
 
     const signInRequests = requestsTo(stub.requests, 'POST', '/api/auth/sign-in/email');
@@ -144,7 +144,7 @@ describe('Auth screen', () => {
     await user.click(within(form).getByRole('button', { name: '注册' }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请' }),
+      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
     ).toBeInTheDocument();
 
     const signUpRequests = requestsTo(stub.requests, 'POST', '/api/auth/sign-up/email');
@@ -182,7 +182,7 @@ describe('Auth screen', () => {
     renderApp({ signedIn: true, route: '/login' });
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请' }),
+      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByRole('heading', { level: 1, name: '欢迎回来' })).not.toBeInTheDocument();

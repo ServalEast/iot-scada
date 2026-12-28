@@ -5,6 +5,7 @@ import { fetchMe, meQueryKey } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
 import { sessionQueryKey, useAuthSession } from '@/lib/auth';
 import { cn } from '@/lib/utils';
+import { MembersPage } from '@/pages/members-page';
 import { SystemStatus } from './system-status';
 import { ThemeSwitcher } from './theme-switcher';
 
@@ -160,17 +161,11 @@ export function AppShell() {
         </header>
 
         <main className="flex-1 p-6">
-          <section className="rounded-lg border border-line bg-surface p-6">
-            <h1 className="text-2xl font-bold leading-tight text-ink">成员与邀请</h1>
-            <p className="mt-2 text-sm text-ink-secondary">
-              应用外壳已就绪。成员列表、角色控制、邀请链接与空间设置将在后续版本中接入。
-            </p>
-            <div className="mt-6">
-              <Button disabled title="即将在后续版本提供">
-                + 生成邀请链接
-              </Button>
-            </div>
-          </section>
+          {meQuery.data ? (
+            <MembersPage me={meQuery.data} />
+          ) : (
+            <p className="text-sm text-ink-secondary">正在加载工作空间…</p>
+          )}
         </main>
       </div>
     </div>

@@ -7,7 +7,7 @@ describe('App Shell', () => {
     const { stub } = renderApp({ signedIn: true, route: '/' });
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请' }),
+      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
     ).toBeInTheDocument();
     expect(screen.getByText('iot-scada')).toBeInTheDocument();
     expect(await screen.findAllByText('默认 Workspace / 成员与邀请')).toHaveLength(1);

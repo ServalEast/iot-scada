@@ -21,6 +21,37 @@ export interface StubWorkspace {
   role: 'Owner' | 'Editor' | 'Viewer';
 }
 
+export interface StubMember {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  role: 'Owner' | 'Editor' | 'Viewer';
+}
+
+export interface StubInvitation {
+  id: string;
+  role: 'Editor' | 'Viewer';
+  expiresAt: string;
+  createdAt: string;
+  inviterName: string;
+}
+
+export interface StubInvitationDetailInput {
+  workspace?: { id: string; name: string };
+  role?: 'Editor' | 'Viewer';
+  inviter?: { id: string; name: string; email: string };
+  expiresAt?: string;
+  createdAt?: string;
+  alreadyMember?: boolean;
+}
+
+export type StubInvitationOutcome =
+  | { status: 'valid'; invitation?: StubInvitationDetailInput }
+  | { status: 'expired' }
+  | { status: 'revoked' }
+  | { status: 'invalid' };
+
 export interface ApiRequestRecord {
   method: string;
   path: string;
@@ -30,6 +61,10 @@ export interface ApiRequestRecord {
 export interface ApiStubOptions {
   signedIn?: boolean;
   health?: HealthMode;
+  workspace?: StubWorkspace;
+  members?: StubMember[];
+  invitations?: StubInvitation[];
+  invitationDetails?: Record<string, StubInvitationOutcome>;
 }
 
 export const stubUser: StubUser = {
@@ -46,6 +81,8 @@ export const stubWorkspace: StubWorkspace = {
 };
 
 export const STUB_PASSWORD = 'Passw0rd!';
+
+const DAY_MS = 86_400_000;
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -79,14 +116,114 @@ async function readRequestJson(
   return null;
 }
 
+function authError() {
+  return jsonResponse({ error: 'unauthorized', message: 'Authentication is required.' }, 401);
+}
+
+function forbiddenError() {
+  return jsonResponse(
+    { error: 'forbidden', message: 'You do not have permission to perform this action.' },
+    403,
+  );
+}
+
+function validationError() {
+  return jsonResponse(
+    { error: 'validation_error', message: 'Role must be Editor or Viewer.' },
+    400,
+  );
+}
+
+function decodeSegment(segment: string): string {
+  return decodeURIComponent(segment);
+}
+
 export function installApiStub(options: ApiStubOptions = {}) {
   const healthMode = options.health ?? 'ok';
+  const initialWorkspace = options.workspace ? { ...options.workspace } : { ...stubWorkspace };
   const state = {
     signedIn: options.signedIn ?? false,
     user: { ...stubUser },
-    workspace: { ...stubWorkspace },
+    workspace: initialWorkspace,
+    members: options.members
+      ? options.members.map((member) => ({ ...member }))
+      : [
+          {
+            id: 'member-1',
+            userId: stubUser.id,
+            name: stubUser.name,
+            email: stubUser.email,
+            role: initialWorkspace.role,
+          },
+        ],
+    invitations: options.invitations
+      ? options.invitations.map((invitation) => ({ ...invitation }))
+      : [],
+    invitationDetails: { ...(options.invitationDetails ?? {}) },
+    generatedInvitationCount: 0,
   };
   const requests: ApiRequestRecord[] = [];
+
+  function findInvitationOutcome(token: string): StubInvitationOutcome | null {
+    const configured = state.invitationDetails[token];
+    if (configured) {
+      return configured;
+    }
+    const invitation = state.invitations.find((item) => item.id === token);
+    if (!invitation) {
+      return null;
+    }
+    return {
+      status: 'valid',
+      invitation: {
+        workspace: { id: state.workspace.id, name: state.workspace.name },
+        role: invitation.role,
+        inviter: { id: 'user-inviter', name: invitation.inviterName, email: 'owner@example.com' },
+        expiresAt: invitation.expiresAt,
+        createdAt: invitation.createdAt,
+        alreadyMember: state.members.some((member) => member.userId === state.user.id),
+      },
+    };
+  }
+
+  function buildInvitationDetail(token: string, input?: StubInvitationDetailInput) {
+    return {
+      id: token,
+      workspace: input?.workspace ?? { id: state.workspace.id, name: state.workspace.name },
+      role: input?.role ?? 'Editor',
+      inviter: input?.inviter ?? {
+        id: 'user-inviter',
+        name: state.user.name,
+        email: state.user.email,
+      },
+      expiresAt: input?.expiresAt ?? new Date(Date.now() + 7 * DAY_MS).toISOString(),
+      createdAt: input?.createdAt ?? new Date().toISOString(),
+      alreadyMember:
+        input?.alreadyMember ?? state.members.some((member) => member.userId === state.user.id),
+    };
+  }
+
+  function invitationError(outcome: StubInvitationOutcome | null): Response | null {
+    if (!outcome || outcome.status === 'invalid') {
+      return jsonResponse(
+        { error: 'invitation_not_found', message: 'Invitation was not found.' },
+        404,
+      );
+    }
+    if (outcome.status === 'expired') {
+      return jsonResponse(
+        { error: 'invitation_expired', message: 'This Invitation has expired.' },
+        410,
+      );
+    }
+    if (outcome.status === 'revoked') {
+      return jsonResponse(
+        { error: 'invitation_revoked', message: 'This Invitation has been revoked.' },
+        410,
+      );
+    }
+    return null;
+  }
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const rawUrl =
@@ -108,7 +245,7 @@ export function installApiStub(options: ApiStubOptions = {}) {
           id: 'session-1',
           userId: state.user.id,
           token: 'session-token',
-          expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+          expiresAt: new Date(Date.now() + DAY_MS).toISOString(),
           activeOrganizationId: state.workspace.id,
         },
       });
@@ -167,6 +304,219 @@ export function installApiStub(options: ApiStubOptions = {}) {
         return jsonResponse({ status: 'error', database: 'down' }, 503);
       }
       return jsonResponse({ status: 'ok', database: 'up' });
+    }
+
+    const membersMatch = url.pathname.match(/^\/api\/workspaces\/([^/]+)\/members$/);
+    if (membersMatch && method === 'GET') {
+      if (!state.signedIn) {
+        return authError();
+      }
+      if (decodeSegment(membersMatch[1]!) !== state.workspace.id) {
+        return forbiddenError();
+      }
+      return jsonResponse({ members: state.members });
+    }
+
+    const memberMatch = url.pathname.match(/^\/api\/workspaces\/([^/]+)\/members\/([^/]+)$/);
+    if (memberMatch && (method === 'PATCH' || method === 'DELETE')) {
+      if (!state.signedIn) {
+        return authError();
+      }
+      if (decodeSegment(memberMatch[1]!) !== state.workspace.id) {
+        return forbiddenError();
+      }
+      if (state.workspace.role !== 'Owner') {
+        return forbiddenError();
+      }
+      const memberId = decodeSegment(memberMatch[2]!);
+      const target = state.members.find((member) => member.id === memberId);
+      if (!target) {
+        return jsonResponse(
+          { error: 'member_not_found', message: 'Member was not found in this Workspace.' },
+          404,
+        );
+      }
+      if (method === 'PATCH') {
+        const role = body?.role;
+        if (role !== 'Editor' && role !== 'Viewer') {
+          return validationError();
+        }
+        if (target.role === 'Owner') {
+          return jsonResponse(
+            {
+              error: 'owner_role_locked',
+              message: 'The Owner Role cannot be changed directly. Transfer ownership instead.',
+            },
+            400,
+          );
+        }
+        target.role = role;
+        return jsonResponse({ member: target });
+      }
+      if (target.role === 'Owner') {
+        return jsonResponse(
+          {
+            error: 'owner_cannot_be_removed',
+            message: 'The Owner cannot be removed from the Workspace.',
+          },
+          400,
+        );
+      }
+      state.members = state.members.filter((member) => member.id !== memberId);
+      return jsonResponse({ success: true });
+    }
+
+    const leaveMatch = url.pathname.match(/^\/api\/workspaces\/([^/]+)\/leave$/);
+    if (leaveMatch && method === 'POST') {
+      if (!state.signedIn) {
+        return authError();
+      }
+      if (decodeSegment(leaveMatch[1]!) !== state.workspace.id) {
+        return forbiddenError();
+      }
+      const selfMember = state.members.find((member) => member.userId === state.user.id);
+      if (!selfMember) {
+        return forbiddenError();
+      }
+      if (selfMember.role === 'Owner') {
+        return jsonResponse(
+          {
+            error: 'owner_cannot_leave',
+            message: 'The sole Owner cannot leave the Workspace.',
+          },
+          400,
+        );
+      }
+      state.workspace = {
+        ...stubWorkspace,
+        id: 'workspace-personal',
+        slug: `default-${state.user.id}`,
+        role: 'Owner',
+      };
+      state.members = [
+        {
+          id: 'member-personal',
+          userId: state.user.id,
+          name: state.user.name,
+          email: state.user.email,
+          role: 'Owner',
+        },
+      ];
+      state.invitations = [];
+      return jsonResponse({ success: true });
+    }
+
+    const invitationsMatch = url.pathname.match(/^\/api\/workspaces\/([^/]+)\/invitations$/);
+    if (invitationsMatch && (method === 'GET' || method === 'POST')) {
+      if (!state.signedIn) {
+        return authError();
+      }
+      if (decodeSegment(invitationsMatch[1]!) !== state.workspace.id) {
+        return forbiddenError();
+      }
+      if (state.workspace.role !== 'Owner') {
+        return forbiddenError();
+      }
+      if (method === 'GET') {
+        return jsonResponse({ invitations: state.invitations });
+      }
+      const role = body?.role;
+      if (role !== 'Editor' && role !== 'Viewer') {
+        return validationError();
+      }
+      state.generatedInvitationCount += 1;
+      const invitation = {
+        id: `inv-generated-${state.generatedInvitationCount}`,
+        role: role as 'Editor' | 'Viewer',
+        expiresAt: new Date(Date.now() + 7 * DAY_MS).toISOString(),
+        createdAt: new Date().toISOString(),
+        inviterName: state.user.name,
+      };
+      state.invitations = [invitation, ...state.invitations];
+      return jsonResponse({ invitation }, 201);
+    }
+
+    const invitationMatch = url.pathname.match(
+      /^\/api\/workspaces\/([^/]+)\/invitations\/([^/]+)$/,
+    );
+    if (invitationMatch && method === 'DELETE') {
+      if (!state.signedIn) {
+        return authError();
+      }
+      if (decodeSegment(invitationMatch[1]!) !== state.workspace.id) {
+        return forbiddenError();
+      }
+      if (state.workspace.role !== 'Owner') {
+        return forbiddenError();
+      }
+      const invitationId = decodeSegment(invitationMatch[2]!);
+      const exists = state.invitations.some((invitation) => invitation.id === invitationId);
+      if (!exists) {
+        return jsonResponse(
+          { error: 'invitation_not_found', message: 'Invitation was not found.' },
+          404,
+        );
+      }
+      state.invitations = state.invitations.filter((invitation) => invitation.id !== invitationId);
+      state.invitationDetails[invitationId] = { status: 'revoked' };
+      return jsonResponse({ success: true });
+    }
+
+    const acceptMatch = url.pathname.match(/^\/api\/invitations\/([^/]+)\/accept$/);
+    if (acceptMatch && method === 'POST') {
+      if (!state.signedIn) {
+        return authError();
+      }
+      const token = decodeSegment(acceptMatch[1]!);
+      const outcome = findInvitationOutcome(token);
+      const errorResponse = invitationError(outcome);
+      if (errorResponse) {
+        return errorResponse;
+      }
+      if (!outcome || outcome.status !== 'valid') {
+        return invitationError(null)!;
+      }
+      const detail = buildInvitationDetail(token, outcome.invitation);
+      const alreadyMember =
+        detail.alreadyMember ||
+        (detail.workspace.id === state.workspace.id &&
+          state.members.some((member) => member.userId === state.user.id));
+      if (detail.workspace.id !== state.workspace.id || !alreadyMember) {
+        state.workspace = {
+          id: detail.workspace.id,
+          name: detail.workspace.name,
+          slug: `workspace-${detail.workspace.id}`,
+          role: detail.role,
+        };
+        state.members = [
+          {
+            id: 'member-joined',
+            userId: state.user.id,
+            name: state.user.name,
+            email: state.user.email,
+            role: detail.role,
+          },
+        ];
+        state.invitations = [];
+      }
+      return jsonResponse({ workspace: state.workspace, alreadyMember });
+    }
+
+    const tokenMatch = url.pathname.match(/^\/api\/invitations\/([^/]+)$/);
+    if (tokenMatch && method === 'GET') {
+      if (!state.signedIn) {
+        return authError();
+      }
+      const token = decodeSegment(tokenMatch[1]!);
+      const outcome = findInvitationOutcome(token);
+      const errorResponse = invitationError(outcome);
+      if (errorResponse) {
+        return errorResponse;
+      }
+      if (!outcome || outcome.status !== 'valid') {
+        return invitationError(null)!;
+      }
+      return jsonResponse({ invitation: buildInvitationDetail(token, outcome.invitation) });
     }
 
     return jsonResponse({ error: 'not_found' }, 404);
