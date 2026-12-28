@@ -21,7 +21,7 @@ describe('Sidebar Workspace switcher', () => {
     });
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请' }),
+      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
     ).toBeInTheDocument();
     const switcher = await screen.findByRole('button', { name: /默认 Workspace/ });
     await user.click(switcher);
@@ -58,7 +58,7 @@ describe('Sidebar Workspace switcher', () => {
       activeWorkspaceId: stubWorkspace.id,
     });
 
-    await screen.findByRole('heading', { level: 1, name: '成员与邀请' });
+    await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' });
     await user.click(screen.getByRole('button', { name: '+ 新建 Workspace' }));
 
     const dialog = await screen.findByRole('dialog', { name: '新建 Workspace' });

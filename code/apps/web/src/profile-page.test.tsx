@@ -20,7 +20,7 @@ describe('User profile and security page', () => {
     const { stub } = renderApp({ signedIn: true, route: '/' });
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请' }),
+      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
     ).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: '主导航' });
     await user.click(within(nav).getByRole('link', { name: '个人资料' }));

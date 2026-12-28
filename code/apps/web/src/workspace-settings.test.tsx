@@ -150,7 +150,7 @@ describe('Workspace Settings screen', () => {
       expect(requestsTo(stub.requests, 'DELETE', '/api/workspaces/workspace-1')).toHaveLength(1);
     });
     expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请' }),
+      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
     ).toBeInTheDocument();
     expect(await screen.findByText('城南污水处理站 / 成员与邀请')).toBeInTheDocument();
     expect(stub.state.workspaces.map((workspace) => workspace.id)).toEqual(['workspace-2']);
