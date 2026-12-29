@@ -105,6 +105,9 @@ export function createMosquittoBroker(options: MosquittoBrokerOptions): MqttBrok
         .subscribeAsync(DYNSEC_RESPONSE_TOPIC)
         .then(async () => {
           for (const handler of connectHandlers) {
+            if (!connected || closing) {
+              break;
+            }
             await handler();
           }
         })
@@ -115,6 +118,7 @@ export function createMosquittoBroker(options: MosquittoBrokerOptions): MqttBrok
 
     instance.on('close', () => {
       connected = false;
+      rejectAllPending('MQTT broker connection closed while awaiting Dynamic Security response.');
     });
 
     instance.on('offline', () => {
@@ -272,6 +276,8 @@ export function createMosquittoBroker(options: MosquittoBrokerOptions): MqttBrok
       });
 
       try {
+        // Prevent Node unhandledRejection if the socket closes while awaiting publishAsync PUBACK.
+        responsePromise.catch(() => undefined);
         await client.publishAsync(
           DYNSEC_REQUEST_TOPIC,
           JSON.stringify({ commands: taggedCommands }),

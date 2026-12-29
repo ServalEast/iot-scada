@@ -16,7 +16,9 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/migrate.ts",
-    "db:seed": "tsx src/seed.ts"
+    "db:seed": "tsx src/seed.ts",
+    "sim:start": "tsx src/simulator/index.ts",
+    "smoke:m2": "tsx src/scripts/smoke-m2.ts"
   },
   "dependencies": {
     "@better-auth/core": "1.7.32",

@@ -600,4 +600,48 @@ describe('Command dispatch, ack/timeout state machine & RBAC (real TimescaleDB +
       sweepAbort.abort();
     }
   });
+
+  it('accepts an immediate cmd/ack arriving while the command row is still pending', async () => {
+    const owner = await signUp('周站长', 'cmd-fast-ack');
+    const { gateway, device, runTag } = await createFixture(owner.workspace.id, owner.cookie);
+
+    const fastBroker = createFakeBroker();
+    const localAbort = new AbortController();
+    const fastApp = createApp({
+      db,
+      broker: fastBroker,
+      signal: localAbort.signal,
+      commandSweepIntervalMs: 0,
+    });
+    await fastBroker.connect();
+
+    const originalPublish = fastBroker.publish.bind(fastBroker);
+    fastBroker.publish = async (topic, payload, options) => {
+      await originalPublish(topic, payload, options);
+      const parsed = commandMqttPayloadSchema.parse(
+        JSON.parse(typeof payload === 'string' ? payload : payload.toString('utf8')),
+      );
+      // Simulate an ultra-fast gateway replying BEFORE the route updates status to 'sent'.
+      await fastBroker.simulateMessage(
+        gateway.topics.cmdAck,
+        JSON.stringify({ commandId: parsed.commandId, ok: true }),
+      );
+    };
+
+    try {
+      const endpoint = `/api/workspaces/${owner.workspace.id}/gateways/${gateway.id}/devices/${device.id}/commands`;
+      const res = await fastApp.request(`${ORIGIN}${endpoint}`, {
+        method: 'POST',
+        headers: jsonHeaders(owner.cookie),
+        body: JSON.stringify({ tagId: runTag.id, value: true }),
+      });
+      expect(res.status).toBe(201);
+      const cmd = commandResponseSchema.parse(await res.json()).command;
+      expect(cmd.status).toBe('succeeded');
+      expect(cmd.completedAt).not.toBeNull();
+      expect(cmd.sentAt).not.toBeNull();
+    } finally {
+      localAbort.abort();
+    }
+  });
 });

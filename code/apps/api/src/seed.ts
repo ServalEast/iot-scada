@@ -3,9 +3,11 @@ import { fileURLToPath } from 'node:url';
 import type { Role } from '@iot-scada/shared';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { createAuth, type Auth } from './auth';
+import { hashMqttPassword, verifyMqttPassword } from './broker/credentials';
 import { createDb, createPool, type Database } from './db/client';
 import * as schema from './db/schema';
-import { loadEnv } from './env';
+import { DEMO_DEVICES, DEMO_GATEWAY, DEMO_TAGS } from './demo-topology';
+import { getDemoGatewayPassword, loadEnv } from './env';
 
 export const DEMO_WORKSPACE_NAME = '城东污水处理站';
 export const DEMO_WORKSPACE_SLUG = 'chengdong-wastewater-station';
@@ -26,6 +28,7 @@ export const DEMO_USERS = [
 export interface SeedDemoDataDeps {
   db: Database;
   auth: Auth;
+  demoGatewayPassword?: string;
 }
 
 export interface SeededDemoUser {
@@ -42,6 +45,13 @@ export interface SeedDemoDataResult {
     slug: string;
   };
   users: SeededDemoUser[];
+  gateway: {
+    id: string;
+    name: string;
+    mqttUsername: string;
+    deviceCount: number;
+    tagCount: number;
+  };
 }
 
 async function ensureDemoWorkspace(db: Database): Promise<SeedDemoDataResult['workspace']> {
@@ -245,12 +255,230 @@ async function ensureDemoMembership(
   }
 }
 
+async function ensureDemoGateway(
+  db: Database,
+  workspaceId: string,
+  demoGatewayPassword: string,
+): Promise<SeedDemoDataResult['gateway']> {
+  const [existingGateway] = await db
+    .select({
+      id: schema.gateway.id,
+      workspaceId: schema.gateway.workspaceId,
+      name: schema.gateway.name,
+      description: schema.gateway.description,
+      mqttUsername: schema.gateway.mqttUsername,
+      mqttClientId: schema.gateway.mqttClientId,
+      credentialState: schema.gateway.credentialState,
+      credentialHash: schema.gateway.credentialHash,
+      aclSyncStatus: schema.gateway.aclSyncStatus,
+      isDemo: schema.gateway.isDemo,
+    })
+    .from(schema.gateway)
+    .where(eq(schema.gateway.id, DEMO_GATEWAY.id))
+    .limit(1);
+
+  const now = new Date();
+  if (!existingGateway) {
+    await db
+      .insert(schema.gateway)
+      .values({
+        id: DEMO_GATEWAY.id,
+        workspaceId,
+        name: DEMO_GATEWAY.name,
+        description: DEMO_GATEWAY.description,
+        mqttUsername: DEMO_GATEWAY.mqttUsername,
+        mqttClientId: DEMO_GATEWAY.mqttClientId,
+        credentialState: 'active',
+        credentialHash: hashMqttPassword(demoGatewayPassword),
+        aclSyncStatus: 'pending',
+        isDemo: true,
+        online: false,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing();
+  } else {
+    const hashValid =
+      existingGateway.credentialHash !== null &&
+      verifyMqttPassword(demoGatewayPassword, existingGateway.credentialHash);
+    const needsUpdate =
+      existingGateway.workspaceId !== workspaceId ||
+      existingGateway.name !== DEMO_GATEWAY.name ||
+      existingGateway.description !== DEMO_GATEWAY.description ||
+      existingGateway.mqttUsername !== DEMO_GATEWAY.mqttUsername ||
+      existingGateway.mqttClientId !== DEMO_GATEWAY.mqttClientId ||
+      existingGateway.credentialState !== 'active' ||
+      !existingGateway.isDemo ||
+      !hashValid;
+
+    if (needsUpdate) {
+      await db
+        .update(schema.gateway)
+        .set({
+          workspaceId,
+          name: DEMO_GATEWAY.name,
+          description: DEMO_GATEWAY.description,
+          mqttUsername: DEMO_GATEWAY.mqttUsername,
+          mqttClientId: DEMO_GATEWAY.mqttClientId,
+          credentialState: 'active',
+          credentialHash: hashValid
+            ? existingGateway.credentialHash
+            : hashMqttPassword(demoGatewayPassword),
+          aclSyncStatus:
+            !hashValid || existingGateway.workspaceId !== workspaceId
+              ? 'pending'
+              : existingGateway.aclSyncStatus,
+          isDemo: true,
+          updatedAt: now,
+        })
+        .where(eq(schema.gateway.id, DEMO_GATEWAY.id));
+    }
+  }
+
+  const deviceIdByKey = new Map<string, string>();
+  for (const def of DEMO_DEVICES) {
+    const [existingDevice] = await db
+      .select({
+        id: schema.device.id,
+        workspaceId: schema.device.workspaceId,
+        gatewayId: schema.device.gatewayId,
+        name: schema.device.name,
+        key: schema.device.key,
+        description: schema.device.description,
+      })
+      .from(schema.device)
+      .where(and(eq(schema.device.gatewayId, DEMO_GATEWAY.id), eq(schema.device.key, def.key)))
+      .limit(1);
+
+    if (!existingDevice) {
+      await db
+        .insert(schema.device)
+        .values({
+          id: def.id,
+          workspaceId,
+          gatewayId: DEMO_GATEWAY.id,
+          key: def.key,
+          name: def.name,
+          description: def.description,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoNothing();
+      const [inserted] = await db
+        .select({ id: schema.device.id })
+        .from(schema.device)
+        .where(and(eq(schema.device.gatewayId, DEMO_GATEWAY.id), eq(schema.device.key, def.key)))
+        .limit(1);
+      deviceIdByKey.set(def.key, inserted?.id ?? def.id);
+    } else {
+      if (
+        existingDevice.workspaceId !== workspaceId ||
+        existingDevice.name !== def.name ||
+        existingDevice.description !== def.description
+      ) {
+        await db
+          .update(schema.device)
+          .set({
+            workspaceId,
+            name: def.name,
+            description: def.description,
+            updatedAt: now,
+          })
+          .where(eq(schema.device.id, existingDevice.id));
+      }
+      deviceIdByKey.set(def.key, existingDevice.id);
+    }
+  }
+
+  for (const def of DEMO_TAGS) {
+    const deviceId = deviceIdByKey.get(def.deviceKey);
+    if (!deviceId) {
+      throw new Error(`Missing demo Device for key "${def.deviceKey}".`);
+    }
+
+    const [existingTag] = await db
+      .select({
+        id: schema.tag.id,
+        workspaceId: schema.tag.workspaceId,
+        gatewayId: schema.tag.gatewayId,
+        deviceId: schema.tag.deviceId,
+        name: schema.tag.name,
+        dataType: schema.tag.dataType,
+        accessMode: schema.tag.accessMode,
+        unit: schema.tag.unit,
+        min: schema.tag.min,
+        max: schema.tag.max,
+      })
+      .from(schema.tag)
+      .where(and(eq(schema.tag.gatewayId, DEMO_GATEWAY.id), eq(schema.tag.key, def.key)))
+      .limit(1);
+
+    if (!existingTag) {
+      await db
+        .insert(schema.tag)
+        .values({
+          id: def.id,
+          workspaceId,
+          gatewayId: DEMO_GATEWAY.id,
+          deviceId,
+          key: def.key,
+          name: def.name,
+          dataType: def.dataType,
+          accessMode: def.accessMode,
+          unit: def.unit,
+          min: def.min,
+          max: def.max,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoNothing();
+    } else if (
+      existingTag.workspaceId !== workspaceId ||
+      existingTag.deviceId !== deviceId ||
+      existingTag.name !== def.name ||
+      existingTag.dataType !== def.dataType ||
+      existingTag.accessMode !== def.accessMode ||
+      existingTag.unit !== def.unit ||
+      existingTag.min !== def.min ||
+      existingTag.max !== def.max
+    ) {
+      await db
+        .update(schema.tag)
+        .set({
+          workspaceId,
+          deviceId,
+          name: def.name,
+          dataType: def.dataType,
+          accessMode: def.accessMode,
+          unit: def.unit,
+          min: def.min,
+          max: def.max,
+          updatedAt: now,
+        })
+        .where(eq(schema.tag.id, existingTag.id));
+    }
+  }
+
+  return {
+    id: DEMO_GATEWAY.id,
+    name: DEMO_GATEWAY.name,
+    mqttUsername: DEMO_GATEWAY.mqttUsername,
+    deviceCount: DEMO_DEVICES.length,
+    tagCount: DEMO_TAGS.length,
+  };
+}
+
 /**
  * Idempotently provisions the `城东污水处理站` demo Workspace together with the
- * Owner, Editor, and Viewer demo Users and their Memberships. Re-running
- * repairs missing or drifted demo records without creating duplicates.
+ * Owner, Editor, and Viewer demo Users, their Memberships, and the demo Gateway
+ * topology (1 Gateway, 3 Devices, 12 Tags). Re-running repairs missing or
+ * drifted demo records without creating duplicates.
  */
-export async function seedDemoData({ db, auth }: SeedDemoDataDeps): Promise<SeedDemoDataResult> {
+export async function seedDemoData({
+  db,
+  auth,
+  demoGatewayPassword,
+}: SeedDemoDataDeps): Promise<SeedDemoDataResult> {
   const context = await auth.$context;
   const workspace = await ensureDemoWorkspace(db);
   const users: SeededDemoUser[] = [];
@@ -281,7 +509,13 @@ export async function seedDemoData({ db, auth }: SeedDemoDataDeps): Promise<Seed
     await ensureDemoMembership(db, workspace.id, user);
   }
 
-  return { workspace, users };
+  const gateway = await ensureDemoGateway(
+    db,
+    workspace.id,
+    demoGatewayPassword ?? getDemoGatewayPassword(),
+  );
+
+  return { workspace, users, gateway };
 }
 
 async function main(): Promise<void> {
@@ -297,6 +531,9 @@ async function main(): Promise<void> {
     for (const user of result.users) {
       console.log(`  - ${user.role}: ${user.email} / ${DEMO_PASSWORD} (${user.name})`);
     }
+    console.log(
+      `Seeded demo Gateway "${result.gateway.name}" (${result.gateway.mqttUsername}) with ${result.gateway.deviceCount} Devices and ${result.gateway.tagCount} Tags.`,
+    );
   } finally {
     await pool.end();
   }

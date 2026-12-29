@@ -1,5 +1,5 @@
 import { COMMAND_TIMEOUT_MS, commandAckPayloadSchema } from '@iot-scada/shared';
-import { and, eq, isNotNull, lte } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, lte } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import * as schema from '../db/schema';
 import type { MqttBroker } from './types';
@@ -170,7 +170,7 @@ export function registerCommandAckListener({
       return;
     }
 
-    if (existing.status !== 'sent') {
+    if (existing.status !== 'sent' && existing.status !== 'pending') {
       logger.warn({
         event: 'command_ack_ignored',
         topic,
@@ -196,7 +196,7 @@ export function registerCommandAckListener({
             eq(schema.command.id, commandId),
             eq(schema.command.workspaceId, workspaceId),
             eq(schema.command.gatewayId, gatewayId),
-            eq(schema.command.status, 'sent'),
+            inArray(schema.command.status, ['pending', 'sent']),
           ),
         );
       logger.warn({
@@ -214,11 +214,17 @@ export function registerCommandAckListener({
       .update(schema.command)
       .set(
         ok
-          ? { status: 'succeeded', errorReason: null, completedAt: currentNow }
+          ? {
+              status: 'succeeded',
+              errorReason: null,
+              sentAt: existing.sentAt ?? currentNow,
+              completedAt: currentNow,
+            }
           : {
               status: 'failed',
               errorReason:
                 trimmedError && trimmedError.length > 0 ? trimmedError : '设备拒绝执行或执行失败',
+              sentAt: existing.sentAt ?? currentNow,
               completedAt: currentNow,
             },
       )
@@ -227,7 +233,7 @@ export function registerCommandAckListener({
           eq(schema.command.id, commandId),
           eq(schema.command.workspaceId, workspaceId),
           eq(schema.command.gatewayId, gatewayId),
-          eq(schema.command.status, 'sent'),
+          inArray(schema.command.status, ['pending', 'sent']),
         ),
       )
       .returning({ id: schema.command.id });

@@ -453,18 +453,39 @@ export function createCommandRoutes({
       }
 
       const sentAt = now();
-      await db
+      const [persisted] = await db
         .update(schema.command)
         .set({ status: 'sent', sentAt })
-        .where(eq(schema.command.id, commandId));
+        .where(and(eq(schema.command.id, commandId), eq(schema.command.status, 'pending')))
+        .returning({
+          status: schema.command.status,
+          errorReason: schema.command.errorReason,
+          sentAt: schema.command.sentAt,
+          completedAt: schema.command.completedAt,
+        });
+
+      const finalRow =
+        persisted ??
+        (
+          await db
+            .select({
+              status: schema.command.status,
+              errorReason: schema.command.errorReason,
+              sentAt: schema.command.sentAt,
+              completedAt: schema.command.completedAt,
+            })
+            .from(schema.command)
+            .where(eq(schema.command.id, commandId))
+            .limit(1)
+        )[0];
 
       const body: CommandResponse = {
         command: {
           ...baseSummary,
-          status: 'sent',
-          errorReason: null,
-          sentAt: sentAt.toISOString(),
-          completedAt: null,
+          status: commandStatusSchema.parse(finalRow?.status ?? 'sent'),
+          errorReason: finalRow?.errorReason ?? null,
+          sentAt: (finalRow?.sentAt ?? sentAt).toISOString(),
+          completedAt: finalRow?.completedAt ? finalRow.completedAt.toISOString() : null,
         },
       };
       return c.json(body, 201);

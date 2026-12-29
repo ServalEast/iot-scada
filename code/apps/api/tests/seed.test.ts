@@ -4,7 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { createAuth, type Auth } from '../src/auth';
 import { createDb, createPool, type Database } from '../src/db/client';
+import { verifyMqttPassword } from '../src/broker/credentials';
 import { runMigrations } from '../src/db/migrate';
+import { getDemoGatewayPassword } from '../src/env';
 import {
   DEMO_PASSWORD,
   DEMO_USERS,
@@ -63,6 +65,47 @@ const INVITATION_COLUMNS = [
   'expires_at',
   'created_at',
 ] as const;
+const GATEWAY_COLUMNS = [
+  'id',
+  'workspace_id',
+  'name',
+  'description',
+  'mqtt_username',
+  'mqtt_client_id',
+  'credential_state',
+  'credential_hash',
+  'acl_sync_status',
+  'is_demo',
+  'online',
+  'last_seen_at',
+  'created_at',
+  'updated_at',
+] as const;
+const DEVICE_COLUMNS = [
+  'id',
+  'workspace_id',
+  'gateway_id',
+  'name',
+  'key',
+  'description',
+  'created_at',
+  'updated_at',
+] as const;
+const TAG_COLUMNS = [
+  'id',
+  'workspace_id',
+  'gateway_id',
+  'device_id',
+  'key',
+  'name',
+  'data_type',
+  'access_mode',
+  'unit',
+  'min',
+  'max',
+  'created_at',
+  'updated_at',
+] as const;
 
 type Row = Record<string, unknown>;
 
@@ -75,6 +118,9 @@ interface SeedTestSnapshot {
   sessions: Row[];
   members: Row[];
   invitations: Row[];
+  gateways: Row[];
+  devices: Row[];
+  tags: Row[];
 }
 
 function getSessionCookie(response: Response): string {
@@ -153,36 +199,52 @@ describe('Demo seed (real PostgreSQL)', () => {
       ]),
     ];
 
-    const [workspaces, users, accounts, sessions, members, invitations] = await Promise.all([
-      pool.query(
-        `select ${columnList(WORKSPACE_COLUMNS)} from workspace where id = any($1::text[])`,
-        [affectedWorkspaceIds],
-      ),
-      pool.query(`select ${columnList(USER_COLUMNS)} from "user" where id = any($1::text[])`, [
-        demoUserIds,
-      ]),
-      pool.query(
-        `select ${columnList(ACCOUNT_COLUMNS)} from account where user_id = any($1::text[])`,
-        [demoUserIds],
-      ),
-      pool.query(
-        `select ${columnList(SESSION_COLUMNS)} from session
-          where user_id = any($1::text[]) or active_workspace_id = any($2::text[])`,
-        [demoUserIds, affectedWorkspaceIds],
-      ),
-      pool.query(
-        `select ${columnList(MEMBER_COLUMNS)} from member
-          where workspace_id = any($1::text[]) or user_id = any($2::text[])`,
-        [affectedWorkspaceIds, demoUserIds],
-      ),
-      pool.query(
-        `select ${columnList(INVITATION_COLUMNS)} from invitation
-          where workspace_id = any($1::text[])
-            or inviter_id = any($2::text[])
-            or lower(email) = any($3::text[])`,
-        [affectedWorkspaceIds, demoUserIds, DEMO_EMAILS],
-      ),
-    ]);
+    const [workspaces, users, accounts, sessions, members, invitations, gateways, devices, tags] =
+      await Promise.all([
+        pool.query(
+          `select ${columnList(WORKSPACE_COLUMNS)} from workspace where id = any($1::text[])`,
+          [affectedWorkspaceIds],
+        ),
+        pool.query(`select ${columnList(USER_COLUMNS)} from "user" where id = any($1::text[])`, [
+          demoUserIds,
+        ]),
+        pool.query(
+          `select ${columnList(ACCOUNT_COLUMNS)} from account where user_id = any($1::text[])`,
+          [demoUserIds],
+        ),
+        pool.query(
+          `select ${columnList(SESSION_COLUMNS)} from session
+            where user_id = any($1::text[]) or active_workspace_id = any($2::text[])`,
+          [demoUserIds, affectedWorkspaceIds],
+        ),
+        pool.query(
+          `select ${columnList(MEMBER_COLUMNS)} from member
+            where workspace_id = any($1::text[]) or user_id = any($2::text[])`,
+          [affectedWorkspaceIds, demoUserIds],
+        ),
+        pool.query(
+          `select ${columnList(INVITATION_COLUMNS)} from invitation
+            where workspace_id = any($1::text[])
+              or inviter_id = any($2::text[])
+              or lower(email) = any($3::text[])`,
+          [affectedWorkspaceIds, demoUserIds, DEMO_EMAILS],
+        ),
+        pool.query(
+          `select ${columnList(GATEWAY_COLUMNS)} from gateway
+            where workspace_id = any($1::text[])`,
+          [affectedWorkspaceIds],
+        ),
+        pool.query(
+          `select ${columnList(DEVICE_COLUMNS)} from device
+            where workspace_id = any($1::text[])`,
+          [affectedWorkspaceIds],
+        ),
+        pool.query(
+          `select ${columnList(TAG_COLUMNS)} from tag
+            where workspace_id = any($1::text[])`,
+          [affectedWorkspaceIds],
+        ),
+      ]);
 
     return {
       demoWorkspaceIds,
@@ -193,6 +255,9 @@ describe('Demo seed (real PostgreSQL)', () => {
       sessions: sessions.rows as Row[],
       members: members.rows as Row[],
       invitations: invitations.rows as Row[],
+      gateways: gateways.rows as Row[],
+      devices: devices.rows as Row[],
+      tags: tags.rows as Row[],
     };
   }
 
@@ -254,6 +319,15 @@ describe('Demo seed (real PostgreSQL)', () => {
     }
     for (const row of snapshot.sessions) {
       await insertRow('session', SESSION_COLUMNS, row);
+    }
+    for (const row of snapshot.gateways) {
+      await insertRow('gateway', GATEWAY_COLUMNS, row);
+    }
+    for (const row of snapshot.devices) {
+      await insertRow('device', DEVICE_COLUMNS, row);
+    }
+    for (const row of snapshot.tags) {
+      await insertRow('tag', TAG_COLUMNS, row);
     }
   }
 
@@ -623,5 +697,174 @@ describe('Demo seed (real PostgreSQL)', () => {
 
     await pool.query('delete from workspace where id = $1', [extraWorkspaceId]);
     createdWorkspaceIds.delete(extraWorkspaceId);
+  });
+
+  it('idempotently provisions the demo Gateway, 3 Devices, and 12 typed Tags for 城东污水处理站', async () => {
+    await seedDemoData({ db, auth });
+    await seedDemoData({ db, auth });
+
+    const wsResult = await pool.query<{ id: string }>('select id from workspace where slug = $1', [
+      DEMO_WORKSPACE_SLUG,
+    ]);
+    const workspaceId = wsResult.rows[0]!.id;
+
+    const gwRows = await pool.query<{
+      id: string;
+      name: string;
+      mqtt_username: string;
+      mqtt_client_id: string;
+      credential_state: string;
+      credential_hash: string | null;
+      is_demo: boolean;
+    }>(
+      `select id, name, mqtt_username, mqtt_client_id, credential_state, credential_hash, is_demo
+        from gateway where workspace_id = $1`,
+      [workspaceId],
+    );
+    expect(gwRows.rows).toHaveLength(1);
+    const gw = gwRows.rows[0]!;
+    expect(gw.id).toBe('gw_cd_main_01');
+    expect(gw.mqtt_username).toBe('gw_cd_main_01');
+    expect(gw.mqtt_client_id).toBe('gw_cd_main_01');
+    expect(gw.is_demo).toBe(true);
+    expect(gw.credential_state).toBe('active');
+    expect(gw.credential_hash).toBeTruthy();
+    expect(verifyMqttPassword(getDemoGatewayPassword(), gw.credential_hash!)).toBe(true);
+
+    const deviceRows = await pool.query<{ id: string; key: string; name: string }>(
+      'select id, key, name from device where gateway_id = $1 order by key',
+      [gw.id],
+    );
+    expect(deviceRows.rows.map((d) => ({ key: d.key, name: d.name }))).toEqual([
+      { key: 'aeration_basin', name: '生化曝气池' },
+      { key: 'effluent_monitor', name: '出水监测口' },
+      { key: 'inlet_pump_house', name: '进水提升泵房' },
+    ]);
+
+    const tagRows = await pool.query<{
+      device_key: string;
+      key: string;
+      data_type: string;
+      access_mode: string;
+      unit: string | null;
+      min: number | null;
+      max: number | null;
+    }>(
+      `select d.key as device_key, t.key, t.data_type, t.access_mode, t.unit, t.min, t.max
+        from tag t
+        join device d on d.id = t.device_id
+        where t.gateway_id = $1
+        order by d.key, t.key`,
+      [gw.id],
+    );
+    expect(tagRows.rows).toHaveLength(12);
+
+    const countByDevice = tagRows.rows.reduce<Record<string, number>>((acc, row) => {
+      acc[row.device_key] = (acc[row.device_key] ?? 0) + 1;
+      return acc;
+    }, {});
+    expect(countByDevice).toEqual({
+      inlet_pump_house: 4,
+      aeration_basin: 5,
+      effluent_monitor: 3,
+    });
+
+    const tagByKey = new Map(tagRows.rows.map((row) => [row.key, row]));
+    expect(tagByKey.get('inlet_pump_run')).toMatchObject({
+      device_key: 'inlet_pump_house',
+      data_type: 'boolean',
+      access_mode: 'rw',
+    });
+    expect(tagByKey.get('inlet_flow')).toMatchObject({
+      device_key: 'inlet_pump_house',
+      data_type: 'number',
+      access_mode: 'ro',
+      unit: 'm³/h',
+    });
+    expect(tagByKey.get('do_level')).toMatchObject({
+      device_key: 'aeration_basin',
+      data_type: 'number',
+      access_mode: 'ro',
+      unit: 'mg/L',
+    });
+    expect(tagByKey.get('water_temp')).toMatchObject({
+      device_key: 'aeration_basin',
+      data_type: 'number',
+      access_mode: 'ro',
+      unit: '°C',
+    });
+    expect(tagByKey.get('ph_value')).toMatchObject({
+      device_key: 'aeration_basin',
+      data_type: 'number',
+      access_mode: 'ro',
+    });
+    expect(tagByKey.get('blower_run')).toMatchObject({
+      device_key: 'aeration_basin',
+      data_type: 'boolean',
+      access_mode: 'rw',
+    });
+    expect(tagByKey.get('blower_freq')).toMatchObject({
+      device_key: 'aeration_basin',
+      data_type: 'number',
+      access_mode: 'rw',
+      unit: 'Hz',
+      min: 0,
+      max: 50,
+    });
+    const effluentTags = tagRows.rows.filter((row) => row.device_key === 'effluent_monitor');
+    expect(effluentTags.every((row) => row.access_mode === 'ro')).toBe(true);
+  });
+
+  it('repairs missing or drifted demo Gateway, Devices, and Tags without duplicates', async () => {
+    await seedDemoData({ db, auth });
+
+    await pool.query(
+      `update gateway set name = '被破坏的网关', is_demo = false, credential_hash = 'invalid', credential_state = 'needs_rotation'
+        where id = 'gw_cd_main_01'`,
+    );
+    await pool.query(
+      `update device set name = '被破坏设备' where gateway_id = 'gw_cd_main_01' and key = 'aeration_basin'`,
+    );
+    await pool.query(
+      `update tag set access_mode = 'ro', max = 10 where gateway_id = 'gw_cd_main_01' and key = 'blower_freq'`,
+    );
+    await pool.query(`delete from tag where gateway_id = 'gw_cd_main_01' and key = 'do_level'`);
+    await pool.query(
+      `delete from device where gateway_id = 'gw_cd_main_01' and key = 'effluent_monitor'`,
+    );
+
+    await seedDemoData({ db, auth });
+    await seedDemoData({ db, auth });
+
+    const counts = await pool.query<{ gateways: number; devices: number; tags: number }>(
+      `select
+        (select count(*)::int from gateway where id = 'gw_cd_main_01') as gateways,
+        (select count(*)::int from device where gateway_id = 'gw_cd_main_01') as devices,
+        (select count(*)::int from tag where gateway_id = 'gw_cd_main_01') as tags`,
+    );
+    expect(counts.rows[0]).toEqual({ gateways: 1, devices: 3, tags: 12 });
+
+    const gw = await pool.query<{
+      name: string;
+      is_demo: boolean;
+      credential_state: string;
+      credential_hash: string;
+    }>('select name, is_demo, credential_state, credential_hash from gateway where id = $1', [
+      'gw_cd_main_01',
+    ]);
+    expect(gw.rows[0]?.is_demo).toBe(true);
+    expect(gw.rows[0]?.credential_state).toBe('active');
+    expect(gw.rows[0]?.name).not.toBe('被破坏的网关');
+    expect(verifyMqttPassword(getDemoGatewayPassword(), gw.rows[0]!.credential_hash)).toBe(true);
+
+    const aeration = await pool.query<{ name: string }>(
+      `select name from device where gateway_id = 'gw_cd_main_01' and key = 'aeration_basin'`,
+    );
+    expect(aeration.rows[0]?.name).toBe('生化曝气池');
+
+    const freq = await pool.query<{ access_mode: string; min: number; max: number }>(
+      `select access_mode, min, max from tag where gateway_id = 'gw_cd_main_01' and key = 'blower_freq'`,
+    );
+    expect(freq.rows[0]).toEqual({ access_mode: 'rw', min: 0, max: 50 });
   });
 });
