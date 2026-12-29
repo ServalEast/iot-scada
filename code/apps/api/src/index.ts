@@ -9,7 +9,8 @@ loadEnv();
 const pool = createPool();
 const db = createDb(pool);
 const broker = createMosquittoBroker(getMosquittoConfig());
-const app = createApp({ db, broker });
+const abortController = new AbortController();
+const app = createApp({ db, broker, signal: abortController.signal });
 const port = getPort();
 
 const server = serve({ fetch: app.fetch, port }, (info) => {
@@ -26,6 +27,7 @@ const shutdown = () => {
     return;
   }
   shuttingDown = true;
+  abortController.abort();
   server.close(() => {
     void Promise.allSettled([broker.disconnect(), pool.end()]).finally(() => {
       process.exit(0);

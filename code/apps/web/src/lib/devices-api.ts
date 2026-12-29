@@ -2,21 +2,26 @@ import {
   deleteDeviceResponseSchema,
   deleteTagResponseSchema,
   deviceDetailResponseSchema,
+  deviceLatestTelemetryResponseSchema,
   deviceListResponseSchema,
   deviceResponseSchema,
   gatewayDetailResponseSchema,
   tagListResponseSchema,
   tagResponseSchema,
+  tagTelemetryHistoryResponseSchema,
   type CreateDeviceInput,
   type CreateTagInput,
   type DeleteDeviceResponse,
   type DeleteTagResponse,
   type DeviceDetailResponse,
+  type DeviceLatestTelemetryResponse,
   type DeviceListResponse,
   type DeviceResponse,
   type GatewayDetailResponse,
   type TagListResponse,
   type TagResponse,
+  type TagTelemetryHistoryResponse,
+  type TelemetryRange,
   type UpdateDeviceInput,
   type UpdateTagInput,
 } from '@iot-scada/shared';
@@ -27,6 +32,29 @@ export const gatewayDetailQueryKey = (workspaceId: string, gatewayId: string) =>
 
 export const deviceDetailQueryKey = (workspaceId: string, gatewayId: string, deviceId: string) =>
   ['workspaces', workspaceId, 'gateways', gatewayId, 'devices', deviceId] as const;
+
+export const latestTelemetryQueryKey = (workspaceId: string, gatewayId: string, deviceId: string) =>
+  ['workspaces', workspaceId, 'gateways', gatewayId, 'devices', deviceId, 'latest'] as const;
+
+export const tagTelemetryHistoryQueryKey = (
+  workspaceId: string,
+  gatewayId: string,
+  deviceId: string,
+  tagId: string,
+  range: TelemetryRange,
+) =>
+  [
+    'workspaces',
+    workspaceId,
+    'gateways',
+    gatewayId,
+    'devices',
+    deviceId,
+    'tags',
+    tagId,
+    'telemetry',
+    range,
+  ] as const;
 
 const DEVICE_TAG_ERROR_MESSAGES: Record<string, string> = {
   unauthorized: '登录状态已失效，请重新登录',
@@ -200,4 +228,28 @@ export async function deleteTag(
     { method: 'DELETE' },
   );
   return deleteTagResponseSchema.parse(data);
+}
+
+export async function fetchDeviceLatestTelemetry(
+  workspaceId: string,
+  gatewayId: string,
+  deviceId: string,
+): Promise<DeviceLatestTelemetryResponse> {
+  const data = await requestJson(
+    `/api/workspaces/${encodeURIComponent(workspaceId)}/gateways/${encodeURIComponent(gatewayId)}/devices/${encodeURIComponent(deviceId)}/telemetry/latest`,
+  );
+  return deviceLatestTelemetryResponseSchema.parse(data);
+}
+
+export async function fetchTagTelemetryHistory(
+  workspaceId: string,
+  gatewayId: string,
+  deviceId: string,
+  tagId: string,
+  range: TelemetryRange,
+): Promise<TagTelemetryHistoryResponse> {
+  const data = await requestJson(
+    `/api/workspaces/${encodeURIComponent(workspaceId)}/gateways/${encodeURIComponent(gatewayId)}/devices/${encodeURIComponent(deviceId)}/tags/${encodeURIComponent(tagId)}/telemetry?range=${encodeURIComponent(range)}`,
+  );
+  return tagTelemetryHistoryResponseSchema.parse(data);
 }

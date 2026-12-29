@@ -55,4 +55,54 @@ describe('Drizzle migrations', () => {
   it('is idempotent when run repeatedly', async () => {
     await expect(runMigrations()).resolves.toBeUndefined();
   });
+
+  it('configures telemetry as a TimescaleDB hypertable with explicit composite PK and descending indexes', async () => {
+    const htResult = await pool.query<{
+      hypertable_name: string;
+      num_dimensions: number;
+    }>(
+      `select hypertable_name, num_dimensions
+       from timescaledb_information.hypertables
+       where hypertable_schema = 'public' and hypertable_name = 'telemetry'`,
+    );
+    expect(htResult.rows).toHaveLength(1);
+    expect(htResult.rows[0]?.hypertable_name).toBe('telemetry');
+    expect(htResult.rows[0]?.num_dimensions).toBe(1);
+
+    const dimResult = await pool.query<{
+      column_name: string;
+      time_interval: string;
+    }>(
+      `select column_name, time_interval::text
+       from timescaledb_information.dimensions
+       where hypertable_schema = 'public' and hypertable_name = 'telemetry'`,
+    );
+    expect(dimResult.rows[0]?.column_name).toBe('ts');
+    expect(dimResult.rows[0]?.time_interval).toBe('7 days');
+
+    const idxResult = await pool.query<{ indexname: string; indexdef: string }>(
+      `select indexname, indexdef
+       from pg_indexes
+       where schemaname = 'public' and tablename = 'telemetry'
+       order by indexname`,
+    );
+    const indexNames = idxResult.rows.map((r) => r.indexname);
+    expect(indexNames).toContain('telemetry_tag_id_ts_pk');
+    expect(indexNames).toContain('telemetry_tag_ts_desc_idx');
+    expect(indexNames).toContain('telemetry_workspace_ts_desc_idx');
+    expect(indexNames).not.toContain('telemetry_ts_idx');
+
+    const pkDef = idxResult.rows.find((r) => r.indexname === 'telemetry_tag_id_ts_pk')?.indexdef;
+    expect(pkDef).toContain('(tag_id, ts)');
+
+    const tagIdxDef = idxResult.rows.find(
+      (r) => r.indexname === 'telemetry_tag_ts_desc_idx',
+    )?.indexdef;
+    expect(tagIdxDef).toContain('ts DESC');
+
+    const wsIdxDef = idxResult.rows.find(
+      (r) => r.indexname === 'telemetry_workspace_ts_desc_idx',
+    )?.indexdef;
+    expect(wsIdxDef).toContain('ts DESC');
+  });
 });

@@ -3,6 +3,10 @@ import { and, eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { createAuth, signUpWithDefaultWorkspace, type Auth, type SignUpEmailInput } from './auth';
 import { reconcileBrokerGateways } from './broker/dynsec-sync';
+import {
+  registerTelemetryIngestion,
+  type TelemetryIngestionLogger,
+} from './broker/telemetry-ingestion';
 import type { MqttBroker } from './broker/types';
 import type { Database } from './db/client';
 import * as schema from './db/schema';
@@ -11,6 +15,7 @@ import { createDeviceRoutes } from './routes/devices';
 import { createGatewayRoutes, type GatewayStatsProvider } from './routes/gateways';
 import { createMembersRoutes } from './routes/members';
 import { createMeRoutes } from './routes/me';
+import { createTelemetryRoutes } from './routes/telemetry';
 import { createWorkspaceRoutes } from './routes/workspaces';
 
 export interface AppDependencies {
@@ -20,6 +25,8 @@ export interface AppDependencies {
   mqttEndpoint?: MqttPublicEndpoint;
   gatewayStatsProvider?: GatewayStatsProvider;
   demoGatewayPassword?: string;
+  telemetryLogger?: TelemetryIngestionLogger;
+  signal?: AbortSignal;
 }
 
 function copyResponseHeaders(source?: Headers): Headers {
@@ -75,11 +82,13 @@ export function createApp({
   mqttEndpoint,
   gatewayStatsProvider,
   demoGatewayPassword,
+  telemetryLogger,
+  signal,
 }: AppDependencies) {
   const auth = providedAuth ?? createAuth(db);
 
   if (broker) {
-    broker.onConnect(async () => {
+    const removeDynSecConnect = broker.onConnect(async () => {
       try {
         await reconcileBrokerGateways({
           db,
@@ -91,6 +100,24 @@ export function createApp({
         console.error('Failed to reconcile Mosquitto Dynamic Security on connect.', error);
       }
     });
+
+    const disposeIngestion = registerTelemetryIngestion({
+      db,
+      broker,
+      logger: telemetryLogger,
+    });
+
+    if (signal) {
+      const cleanup = () => {
+        removeDynSecConnect();
+        disposeIngestion();
+      };
+      if (signal.aborted) {
+        cleanup();
+      } else {
+        signal.addEventListener('abort', cleanup, { once: true });
+      }
+    }
   }
 
   return new Hono()
@@ -197,6 +224,7 @@ export function createApp({
       }),
     )
     .route('/', createDeviceRoutes({ db, auth }))
+    .route('/', createTelemetryRoutes({ db, auth }))
     .route('/', createMembersRoutes({ db, auth }));
 }
 
