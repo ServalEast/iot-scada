@@ -47,3 +47,21 @@ _Avoid_: Reading, log, sample, event, time-series record
 **Command**:
 A tracked write request issued by a **Member** to change a writable **Tag** on a **Device** via its **Gateway**, carrying execution status and acknowledgement.
 _Avoid_: Action, RPC, control signal, job, write request
+
+## Visualization
+
+**Canvas**:
+A free-coordinate 2D/2.5D industrial process diagram owned by a **Workspace** that can be opened standalone or embedded inside a **Dashboard** **Panel**.
+_Avoid_: Screen, scene, diagram, view, page
+
+**Widget**:
+An individual visual or interactive element placed on a **Canvas** (such as a tank, pump, fan, valve, pipe fitting, readout badge, or imported SVG symbol) bound to **Tags**.
+_Avoid_: Node, shape, component, block, element
+
+**Dashboard**:
+A responsive grid-based monitoring board owned by a **Workspace** that combines **Panels** (including embedded **Canvases** and time-series charts).
+_Avoid_: Board, screen, report, overview
+
+**Panel**:
+A single resizable grid item placed on a **Dashboard** displaying one visualization (such as an embedded **Canvas**, time-series chart, stat card, gauge, or tag table).
+_Avoid_: Card, widget, chart box, tile

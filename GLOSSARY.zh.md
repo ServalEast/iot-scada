@@ -47,3 +47,21 @@ _避免使用_：Reading、log、sample、event、time-series record、读数日
 **Command（控制指令）**：
 由 **Member** 发起、经 **Gateway** 发往 **Device** 上可写 **Tag** 的可追踪写入请求，记录执行状态与回执结果。
 _避免使用_：Action、RPC、control signal、job、write request、下发任务
+
+## 可视化（Visualization）
+
+**Canvas（组态画布）**：
+归属于 **Workspace** 的自由二维/2.5D 工业工艺图，既可独立打开与编辑，也可作为 **Panel** 内嵌到任意 **Dashboard** 中。
+_避免使用_：Screen、scene、diagram、view、page、页面
+
+**Widget（组态元件）**：
+放置在 **Canvas** 上的单个可视化或交互图元（例如水池、水泵、风扇、阀门、管件、数值读数牌或导入的 SVG 符号），可与 **Tag** 绑定。
+_避免使用_：Node、shape、component、block、element、节点
+
+**Dashboard（图表大屏）**：
+归属于 **Workspace** 的响应式栅格监控看板，用于组合各类 **Panel**（含内嵌 **Canvas** 与时序图表）。
+_避免使用_：Board、screen、report、overview、报表
+
+**Panel（图表面板）**：
+放置在 **Dashboard** 栅格中的单个可缩放监控单元，用于展示一种可视化内容（例如内嵌 **Canvas**、时序折线图、指标卡、仪表盘或点位状态表）。
+_避免使用_：Card、widget、chart box、tile、卡片
