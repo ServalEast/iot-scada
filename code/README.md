@@ -14,7 +14,7 @@ Application workspace for iot-scada. All application source, package manifests, 
 
 - Node.js >= 22.12
 - pnpm 12.28.0
-- Docker (for local PostgreSQL via Docker Compose)
+- Docker (for local TimescaleDB and Mosquitto via Docker Compose)
 
 ## Local development
 
@@ -32,7 +32,22 @@ pnpm dev
 - API health check: http://localhost:3000/api/health (proxied at `/api` by Vite in development)
 - Auth endpoints: `/api/auth/*` (Better Auth email/password + organization plugin); `GET /api/me` returns the signed-in User and active Workspace, or `401` when unauthenticated.
 
-`.env.example` includes `BETTER_AUTH_URL` (API base URL used for cookies and trusted origins) and `BETTER_AUTH_SECRET`. The example secret is for local development only; set a long random `BETTER_AUTH_SECRET` in any shared, staging, or production environment (required when `NODE_ENV=production`).
+`.env.example` includes `BETTER_AUTH_URL` (API base URL used for cookies and trusted origins), `BETTER_AUTH_SECRET`, and Mosquitto Dynamic Security settings (`MQTT_URL`, `MOSQUITTO_DYNSEC_ADMIN_USER`, `MOSQUITTO_DYNSEC_PASSWORD`). The example secrets are for local development only; set strong secrets in any shared, staging, or production environment (required when `NODE_ENV=production`).
+
+## Infrastructure images & upgrading existing PostgreSQL volumes
+
+`docker-compose.yml` pins `timescale/timescaledb:2.32.3-pg16` (`TIMESCALEDB_TELEMETRY=off`) and `eclipse-mosquitto:2.1.4-alpine` (with built-in Dynamic Security storing `/mosquitto/data/dynamic-security.json` across restarts).
+
+When upgrading from an existing M1 `postgres:16-alpine` volume (`iot_scada_pgdata`), the image bootstrap scripts do not run against non-empty data directories. Either recreate the volume (recommended for local development):
+
+```bash
+cd code
+docker compose down -v
+docker compose up -d --wait
+pnpm db:migrate && pnpm db:seed
+```
+
+or pass `-c shared_preload_libraries=timescaledb -c timescaledb.telemetry_level=off` to PostgreSQL before running `pnpm db:migrate`.
 
 ## Demo seed
 

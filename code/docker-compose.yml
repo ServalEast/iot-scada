@@ -1,11 +1,12 @@
 services:
   db:
-    image: postgres:16-alpine
+    image: timescale/timescaledb:2.32.3-pg16
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: iot_scada
+      TIMESCALEDB_TELEMETRY: 'off'
     ports:
       - '5432:5432'
     volumes:
@@ -16,5 +17,26 @@ services:
       timeout: 3s
       retries: 10
 
+  mqtt:
+    image: eclipse-mosquitto:2.1.4-alpine
+    restart: unless-stopped
+    entrypoint: ['/bin/ash', '/mosquitto-entrypoint.sh']
+    command: ['/usr/sbin/mosquitto', '-c', '/mosquitto/config/mosquitto.conf']
+    environment:
+      MOSQUITTO_DYNSEC_ADMIN_USER: ${MOSQUITTO_DYNSEC_ADMIN_USER:-admin}
+      MOSQUITTO_DYNSEC_PASSWORD: ${MOSQUITTO_DYNSEC_PASSWORD:-iot-scada-local-dynsec-change-me}
+    ports:
+      - '1883:1883'
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infra/mosquitto/entrypoint.sh:/mosquitto-entrypoint.sh:ro
+      - iot_scada_mosquitto_data:/mosquitto/data
+    healthcheck:
+      test: ['CMD-SHELL', 'nc -z 127.0.0.1 1883']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   iot_scada_pgdata:
+  iot_scada_mosquitto_data:

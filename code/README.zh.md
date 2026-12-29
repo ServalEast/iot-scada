@@ -14,7 +14,7 @@ iot-scada 应用工作区。所有应用源码、包清单与构建配置均位�
 
 - Node.js >= 22.12
 - pnpm 12.28.0
-- Docker（用于通过 Docker Compose 启动本地 PostgreSQL）
+- Docker（用于通过 Docker Compose 启动本地 TimescaleDB 与 Mosquitto）
 
 ## 本地开发
 
@@ -32,7 +32,22 @@ pnpm dev
 - API 健康检查：http://localhost:3000/api/health（开发模式下由 Vite 将 `/api` 代理到 API）
 - 认证接口：`/api/auth/*`（Better Auth 邮箱密码 + organization 插件）；`GET /api/me` 返回当前登录 User 与活跃 Workspace 摘要，未登录返回 `401`。
 
-`.env.example` 包含 `BETTER_AUTH_URL`（用于 Cookie 与受信任来源的 API 基础地址）与 `BETTER_AUTH_SECRET`。示例密钥仅用于本地开发；在共享、预发布或生产环境中必须设置足够长的随机 `BETTER_AUTH_SECRET`（`NODE_ENV=production` 时必填）。
+`.env.example` 包含 `BETTER_AUTH_URL`（用于 Cookie 与受信任来源的 API 基础地址）、`BETTER_AUTH_SECRET`，以及 Mosquitto Dynamic Security 配置项（`MQTT_URL`、`MOSQUITTO_DYNSEC_ADMIN_USER`、`MOSQUITTO_DYNSEC_PASSWORD`）。示例密钥仅用于本地开发；在共享、预发布或生产环境中必须替换为强密钥（`NODE_ENV=production` 时必填）。
+
+## 基础设施镜像与旧 PostgreSQL 卷升级
+
+`docker-compose.yml` 锁定使用 `timescale/timescaledb:2.32.3-pg16`（`TIMESCALEDB_TELEMETRY=off`）与 `eclipse-mosquitto:2.1.4-alpine`（启用内置 Dynamic Security，将 `dynamic-security.json` 持久化在 `/mosquitto/data/`）。
+
+若本地保留了 M1 时期 `postgres:16-alpine` 创建的旧数据卷（`iot_scada_pgdata`），TimescaleDB 初始化脚本不会在非空卷上重新执行。本地开发推荐直接重建卷：
+
+```bash
+cd code
+docker compose down -v
+docker compose up -d --wait
+pnpm db:migrate && pnpm db:seed
+```
+
+如需保留旧卷，请在执行 `pnpm db:migrate` 前向 PostgreSQL 传入 `-c shared_preload_libraries=timescaledb -c timescaledb.telemetry_level=off`。
 
 ## 演示数据 seed
 

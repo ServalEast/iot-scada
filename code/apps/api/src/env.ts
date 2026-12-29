@@ -46,3 +46,27 @@ export function getAuthSecret(): string {
   }
   return LOCAL_AUTH_SECRET;
 }
+
+const LOCAL_MQTT_URL = 'mqtt://localhost:1883';
+const LOCAL_MOSQUITTO_DYNSEC_ADMIN_USER = 'admin';
+const LOCAL_MOSQUITTO_DYNSEC_PASSWORD = 'iot-scada-local-dynsec-change-me';
+
+export interface MosquittoConfig {
+  url: string;
+  username: string;
+  password: string;
+}
+
+export function getMosquittoConfig(): MosquittoConfig {
+  loadEnv();
+  const url = process.env.MQTT_URL || LOCAL_MQTT_URL;
+  const username = process.env.MOSQUITTO_DYNSEC_ADMIN_USER || LOCAL_MOSQUITTO_DYNSEC_ADMIN_USER;
+  const password = process.env.MOSQUITTO_DYNSEC_PASSWORD;
+  if (password && password.length > 0) {
+    return { url, username, password };
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('MOSQUITTO_DYNSEC_PASSWORD must be set in production.');
+  }
+  return { url, username, password: LOCAL_MOSQUITTO_DYNSEC_PASSWORD };
+}

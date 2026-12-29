@@ -29,7 +29,8 @@ Devices, MQTT ingestion, time-series telemetry, SCADA canvases, dashboards, and 
 │   └── agents/                    # Issue tracker, triage, domain, and UI design agent guides
 └── code/                          # pnpm workspaces monorepo
     ├── .env.example               # Local environment template
-    ├── docker-compose.yml         # Local PostgreSQL 16 service
+    ├── docker-compose.yml         # Local TimescaleDB (PG16) and Mosquitto 2.1 services
+    ├── infra/mosquitto/           # Mosquitto 2.1 config and non-interactive entrypoint
     ├── package.json               # Root scripts (dev, build, test, db:*)
     ├── apps/
     │   ├── api/                   # Hono API, Better Auth, Drizzle ORM, migrations, seed
@@ -80,11 +81,14 @@ pnpm db:up && pnpm db:migrate && pnpm db:seed && pnpm dev
 | `DATABASE_URL`       | `postgres://postgres:postgres@localhost:5432/iot_scada`     | PostgreSQL connection string used by the API, migrations, and seed.                                                             |
 | `PORT`               | `3000`                                                      | Port the API server listens on.                                                                                                 |
 | `BETTER_AUTH_URL`    | `http://localhost:3000`                                     | API base URL used for Better Auth cookies and trusted origins.                                                                  |
-| `BETTER_AUTH_SECRET` | `iot-scada-local-development-secret-change-me` (local only) | Better Auth signing secret; replace with a long random value outside local development and required when `NODE_ENV=production`. |
+| `BETTER_AUTH_SECRET`          | `iot-scada-local-development-secret-change-me` (local only) | Better Auth signing secret; replace with a long random value outside local development and required when `NODE_ENV=production`. |
+| `MQTT_URL`                    | `mqtt://localhost:1883`                                     | Mosquitto MQTT broker URL used by the API.                                                                                      |
+| `MOSQUITTO_DYNSEC_ADMIN_USER` | `admin`                                                     | Mosquitto Dynamic Security admin username initialized on first boot.                                                            |
+| `MOSQUITTO_DYNSEC_PASSWORD`   | `iot-scada-local-dynsec-change-me` (local only)             | Mosquitto Dynamic Security admin password; replace outside local development and required when `NODE_ENV=production`.           |
 
 ## Database and demo seed
 
-Local PostgreSQL is provided by Docker Compose (`postgres:16-alpine` on port `5432`, database `iot_scada`, persistent volume `iot_scada_pgdata`).
+Local PostgreSQL with TimescaleDB is provided by Docker Compose (`timescale/timescaledb:2.32.3-pg16`, `TIMESCALEDB_TELEMETRY=off`, port `5432`, database `iot_scada`, persistent volume `iot_scada_pgdata`), alongside Eclipse Mosquitto (`eclipse-mosquitto:2.1.4-alpine`, port `1883`, volume `iot_scada_mosquitto_data`). If upgrading from an existing M1 `postgres:16-alpine` volume, either recreate it (`docker compose down -v && docker compose up -d --wait`) or start PostgreSQL with `-c shared_preload_libraries=timescaledb -c timescaledb.telemetry_level=off` before running migrations.
 
 ```bash
 cd code

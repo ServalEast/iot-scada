@@ -2,6 +2,7 @@ import { roleSchema, type HealthResponse, type MeResponse } from '@iot-scada/sha
 import { and, eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { createAuth, signUpWithDefaultWorkspace, type Auth, type SignUpEmailInput } from './auth';
+import type { MqttBroker } from './broker/types';
 import type { Database } from './db/client';
 import * as schema from './db/schema';
 import { createMembersRoutes } from './routes/members';
@@ -11,6 +12,7 @@ import { createWorkspaceRoutes } from './routes/workspaces';
 export interface AppDependencies {
   db: Database;
   auth?: Auth;
+  broker?: MqttBroker;
 }
 
 function copyResponseHeaders(source?: Headers): Headers {
@@ -59,7 +61,7 @@ function isApiErrorLike(error: unknown): error is ApiErrorLike {
   );
 }
 
-export function createApp({ db, auth: providedAuth }: AppDependencies) {
+export function createApp({ db, auth: providedAuth, broker: _broker }: AppDependencies) {
   const auth = providedAuth ?? createAuth(db);
 
   return new Hono()
