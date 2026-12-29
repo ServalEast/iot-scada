@@ -16,3 +16,23 @@ export {
 } from './types';
 export { createFakeBroker, type FakeBroker, type FakePublishedMessage } from './fake';
 export { createMosquittoBroker, type MosquittoBrokerOptions } from './mosquitto';
+export {
+  generateGatewayMqttPassword,
+  generateGatewayMqttUsername,
+  hashMqttPassword,
+  verifyMqttPassword,
+} from './credentials';
+export {
+  PLATFORM_ADMIN_ROLE_NAME,
+  PLATFORM_ADMIN_TOPIC_FILTER,
+  buildGatewayRoleAcls,
+  deleteGatewayFromBroker,
+  provisionGatewayOnBroker,
+  reconcileBrokerGateways,
+  rotateGatewayPasswordOnBroker,
+  type DeleteGatewayFromBrokerParams,
+  type ProvisionGatewayParams,
+  type ReconcileBrokerGatewaysOptions,
+  type ReconcileBrokerGatewaysResult,
+  type RotateGatewayPasswordParams,
+} from './dynsec-sync';
