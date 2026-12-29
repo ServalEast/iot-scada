@@ -11,20 +11,17 @@ const secondWorkspace = {
 };
 
 describe('Workspace Settings screen', () => {
-  it('renders the Penpot settings layout for an Owner and renames the Workspace', async () => {
+  it('omits redundant headings and keeps safety warnings while letting an Owner rename the Workspace', async () => {
     const user = userEvent.setup();
     const { stub } = renderApp({ signedIn: true, route: '/settings' });
 
-    expect(await screen.findByRole('heading', { level: 1, name: '空间设置' })).toBeInTheDocument();
+    const nameInput = await screen.findByLabelText('Workspace 名称');
+    expect(screen.queryByRole('heading', { level: 1, name: '空间设置' })).not.toBeInTheDocument();
     expect(
-      await screen.findByText('管理 Workspace 基本信息、唯一 Owner 所有权转让与空间删除'),
-    ).toBeInTheDocument();
-    expect(await screen.findByText('默认 Workspace / 空间设置')).toBeInTheDocument();
-    const nav = screen.getByRole('navigation', { name: '主导航' });
-    expect(within(nav).getByRole('link', { name: '空间设置' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+      screen.queryByText('管理 Workspace 基本信息、唯一 Owner 所有权转让与空间删除'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('默认 Workspace / 空间设置')).not.toBeInTheDocument();
+    expect(screen.getAllByText('默认 Workspace')).toHaveLength(1);
 
     expect(screen.getByRole('heading', { level: 2, name: '基本信息' })).toBeInTheDocument();
     expect(
@@ -32,8 +29,10 @@ describe('Workspace Settings screen', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: '危险区域' })).toBeInTheDocument();
     expect(screen.getByText(/每个 Workspace 任意时刻有且仅有 1 名 Owner/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/删除工作空间将永久移除该空间下的所有成员关系、邀请链接与关联数据/),
+    ).toBeInTheDocument();
 
-    const nameInput = screen.getByLabelText('Workspace 名称');
     expect(nameInput).toHaveValue('默认 Workspace');
     expect(nameInput).toBeEnabled();
 
@@ -59,8 +58,8 @@ describe('Workspace Settings screen', () => {
     expect(requestsTo(stub.requests, 'PATCH', '/api/workspaces/workspace-1')[0]?.body).toEqual({
       name: '城东污水处理站',
     });
-    expect(await screen.findByText('城东污水处理站 / 空间设置')).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /城东污水处理站/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '城东污水处理站' })).toBeInTheDocument();
+    expect(screen.getAllByText('城东污水处理站')).toHaveLength(1);
     expect(await screen.findByText('名称已保存')).toBeInTheDocument();
   });
 
@@ -68,7 +67,6 @@ describe('Workspace Settings screen', () => {
     const user = userEvent.setup();
     const { stub } = renderApp({ signedIn: true, route: '/settings' });
 
-    await screen.findByRole('heading', { level: 1, name: '空间设置' });
     const ownerSelect = await screen.findByLabelText('选择新 Owner（仅限当前成员）');
     expect(screen.getByLabelText('Workspace 名称')).toHaveValue('默认 Workspace');
     await waitFor(() => {
@@ -119,9 +117,9 @@ describe('Workspace Settings screen', () => {
     expect(screen.queryByRole('button', { name: '删除工作空间' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Workspace 名称')).toBeDisabled();
     expect(screen.getByRole('button', { name: '保存名称' })).toBeDisabled();
-    const userChip = screen.getByLabelText('当前用户');
+    const userTrigger = screen.getByRole('button', { name: '当前用户' });
     await waitFor(() => {
-      expect(within(userChip).getByText('Editor')).toBeInTheDocument();
+      expect(within(userTrigger).getByText('Editor')).toBeInTheDocument();
     });
   });
 
@@ -134,7 +132,6 @@ describe('Workspace Settings screen', () => {
       activeWorkspaceId: stubWorkspace.id,
     });
 
-    await screen.findByRole('heading', { level: 1, name: '空间设置' });
     await user.click(await screen.findByRole('button', { name: '删除工作空间' }));
     let dialog = await screen.findByRole('dialog', { name: '确认删除工作空间' });
     expect(within(dialog).getByText(/默认 Workspace/)).toBeInTheDocument();
@@ -149,10 +146,8 @@ describe('Workspace Settings screen', () => {
     await waitFor(() => {
       expect(requestsTo(stub.requests, 'DELETE', '/api/workspaces/workspace-1')).toHaveLength(1);
     });
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText('城南污水处理站 / 成员与邀请')).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: '成员 (3)' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '城南污水处理站' })).toBeInTheDocument();
     expect(stub.state.workspaces.map((workspace) => workspace.id)).toEqual(['workspace-2']);
   });
 
@@ -167,15 +162,13 @@ describe('Workspace Settings screen', () => {
       });
 
       expect(
-        await screen.findByRole('heading', { level: 1, name: '空间设置' }),
-      ).toBeInTheDocument();
-      expect(
         await screen.findByText(
           new RegExp(
             `只读模式：仅 Owner 可重命名 Workspace、转让所有权或删除 Workspace。你当前的角色为 ${role}`,
           ),
         ),
       ).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 1, name: '空间设置' })).not.toBeInTheDocument();
       expect(screen.getByLabelText('Workspace 名称')).toBeDisabled();
       expect(screen.getByRole('button', { name: '保存名称' })).toBeDisabled();
       expect(screen.queryByRole('heading', { name: '转让所有权（仅 Owner 可见）' })).toBeNull();

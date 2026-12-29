@@ -11,7 +11,7 @@ const validInvitation = {
   invitation: {
     workspace: { id: 'workspace-2', name: '城东污水处理站' },
     role: 'Editor' as const,
-    inviter: { id: 'user-2', name: '老张', email: 'owner@example.com' },
+    inviter: { id: 'user-2', name: '周站长', email: 'owner@example.com' },
     expiresAt,
     createdAt,
     alreadyMember: false,
@@ -32,7 +32,7 @@ describe('Invitation acceptance page', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('iot-scada')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: '主题切换' })).toBeInTheDocument();
-    expect(screen.getByText('老张（owner@example.com）邀请你加入')).toBeInTheDocument();
+    expect(screen.getByText('周站长（owner@example.com）邀请你加入')).toBeInTheDocument();
 
     expect(screen.getByText('Workspace')).toBeInTheDocument();
     expect(screen.getByText('城东污水处理站')).toBeInTheDocument();
@@ -55,12 +55,10 @@ describe('Invitation acceptance page', () => {
         1,
       );
     });
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText('城东污水处理站 / 成员与邀请')).toBeInTheDocument();
-    const userChip = await screen.findByLabelText('当前用户');
-    expect(within(userChip).getByText('Editor')).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: '成员 (1)' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '城东污水处理站' })).toBeInTheDocument();
+    const userTrigger = await screen.findByRole('button', { name: '当前用户' });
+    expect(within(userTrigger).getByText('Editor')).toBeInTheDocument();
   });
 
   it('handles an already-member acceptance gracefully with a hint', async () => {
@@ -187,8 +185,6 @@ describe('Invitation acceptance page', () => {
     await screen.findByRole('heading', { level: 1, name: '受邀加入工作空间' });
     await user.click(screen.getByRole('button', { name: '暂不加入' }));
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: '成员 (3)' })).toBeInTheDocument();
   });
 });

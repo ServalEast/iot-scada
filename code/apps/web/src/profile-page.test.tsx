@@ -3,41 +3,39 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderApp, requestsTo, STUB_PASSWORD } from '@/test/app-harness';
 
-const DISPLAY_NAME = '林工';
+const DISPLAY_NAME = '周站长';
 const EMAIL = 'owner@example.com';
 
 async function openProfile(route = '/profile') {
   const view = renderApp({ signedIn: true, route });
-  expect(
-    await screen.findByRole('heading', { level: 1, name: '个人资料与安全' }),
-  ).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { level: 2, name: '基本信息' })).toBeInTheDocument();
   return view;
 }
 
 describe('User profile and security page', () => {
-  it('navigates from the App Shell to /profile with profile content and read-only email', async () => {
+  it('navigates from the bottom-left User dropdown to /profile without redundant page headings', async () => {
     const user = userEvent.setup();
     const { stub } = renderApp({ signedIn: true, route: '/' });
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
-    ).toBeInTheDocument();
-    const nav = screen.getByRole('navigation', { name: '主导航' });
-    await user.click(within(nav).getByRole('link', { name: '个人资料' }));
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '个人资料与安全' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('管理你的昵称、界面主题偏好与登录密码')).toBeInTheDocument();
-    expect(screen.getByText('个人账号 / 个人资料与安全')).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: '个人资料' })).toHaveAttribute(
-      'aria-current',
-      'page',
+    const trigger = await screen.findByRole('button', { name: '当前用户' });
+    await user.click(trigger);
+    await user.click(
+      within(await screen.findByRole('menu', { name: '用户菜单' })).getByRole('menuitem', {
+        name: '个人资料',
+      }),
     );
+
+    expect(await screen.findByRole('heading', { level: 2, name: '基本信息' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { level: 1, name: '个人资料与安全' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('管理你的昵称、界面主题偏好与登录密码')).not.toBeInTheDocument();
+    expect(screen.queryByText('个人账号 / 个人资料与安全')).not.toBeInTheDocument();
+    expect(screen.getAllByText('默认 Workspace')).toHaveLength(1);
 
     const basicCard = screen.getByRole('form', { name: '基本信息' });
     expect(within(basicCard).getByText('基本信息')).toBeInTheDocument();
-    expect(within(basicCard).getByText('林')).toBeInTheDocument();
+    expect(within(basicCard).getByText('周')).toBeInTheDocument();
     const nameInput = within(basicCard).getByLabelText('昵称');
     await waitFor(() => expect(nameInput).toHaveValue(DISPLAY_NAME));
     const emailInput = within(basicCard).getByLabelText('邮箱（不可修改）');
@@ -65,7 +63,7 @@ describe('User profile and security page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: '欢迎回来' })).toBeInTheDocument();
   });
 
-  it('updates the display name and reflects it in the App Shell user chip', async () => {
+  it('updates the display name and reflects it in the bottom-left User trigger', async () => {
     const user = userEvent.setup();
     const { stub } = await openProfile();
 
@@ -83,8 +81,8 @@ describe('User profile and security page', () => {
     expect(patchRequests[0]?.body).toEqual({ name: '张工' });
     expect(stub.state.user.name).toBe('张工');
 
-    const userChip = screen.getByLabelText('当前用户');
-    expect(within(userChip).getByText('张工')).toBeInTheDocument();
+    const userTrigger = screen.getByRole('button', { name: '当前用户' });
+    expect(within(userTrigger).getByText('张工')).toBeInTheDocument();
     expect(within(basicCard).getByText('张')).toBeInTheDocument();
     expect(within(basicCard).getByLabelText('邮箱（不可修改）')).toHaveValue(EMAIL);
   });
@@ -104,17 +102,12 @@ describe('User profile and security page', () => {
     expect(requestsTo(stub.requests, 'PATCH', '/api/me')).toHaveLength(0);
   });
 
-  it('syncs the appearance theme cards with the top-bar switcher and persists the choice', async () => {
+  it('syncs the appearance theme cards with the User dropdown switcher and persists the choice', async () => {
     const user = userEvent.setup();
     const first = await openProfile();
     const themeGroup = screen.getByRole('group', { name: '外观主题' });
-    const topBarSwitcher = screen.getByRole('group', { name: '主题切换' });
 
     expect(within(themeGroup).getByRole('button', { name: /跟随系统/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(within(topBarSwitcher).getByRole('button', { name: '跟随系统' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -124,14 +117,19 @@ describe('User profile and security page', () => {
       'aria-pressed',
       'true',
     );
-    expect(within(topBarSwitcher).getByRole('button', { name: '深色' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
     expect(window.localStorage.getItem('iot-scada-theme')).toBe('dark');
     expect(document.documentElement).toHaveClass('dark');
 
-    await user.click(within(topBarSwitcher).getByRole('button', { name: '浅色' }));
+    await user.click(screen.getByRole('button', { name: '当前用户' }));
+    const dropdownSwitcher = within(
+      await screen.findByRole('menu', { name: '用户菜单' }),
+    ).getByRole('group', { name: '主题切换' });
+    expect(within(dropdownSwitcher).getByRole('button', { name: '深色' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(within(dropdownSwitcher).getByRole('button', { name: '浅色' }));
     expect(within(themeGroup).getByRole('button', { name: /浅色模式/ })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -144,11 +142,6 @@ describe('User profile and security page', () => {
     expect(
       within(screen.getByRole('group', { name: '外观主题' })).getByRole('button', {
         name: /浅色模式/,
-      }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      within(screen.getByRole('group', { name: '主题切换' })).getByRole('button', {
-        name: '浅色',
       }),
     ).toHaveAttribute('aria-pressed', 'true');
   });

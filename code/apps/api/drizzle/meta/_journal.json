@@ -15,6 +15,55 @@
       "when": 1798402042341,
       "tag": "0001_flawless_warbound",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798546540027,
+      "tag": "0002_enable-timescaledb",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798547292516,
+      "tag": "0003_add-gateway-table",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798548113553,
+      "tag": "0004_add-device-and-tag-tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798548895114,
+      "tag": "0005_add-telemetry-table",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798548897000,
+      "tag": "0006_timescaledb-telemetry-hypertable",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798549523311,
+      "tag": "0007_add-command-table",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798550752852,
+      "tag": "0008_add-gateway-status-changed-at",
+      "breakpoints": true
     }
   ]
 }

@@ -2,15 +2,37 @@ import { roleSchema, type HealthResponse, type MeResponse } from '@iot-scada/sha
 import { and, eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { createAuth, signUpWithDefaultWorkspace, type Auth, type SignUpEmailInput } from './auth';
+import { registerCommandAckListener, type CommandLogger } from './broker/command-service';
+import { reconcileBrokerGateways } from './broker/dynsec-sync';
+import {
+  registerTelemetryIngestion,
+  type TelemetryIngestionLogger,
+} from './broker/telemetry-ingestion';
+import type { MqttBroker } from './broker/types';
 import type { Database } from './db/client';
 import * as schema from './db/schema';
+import { getDemoGatewayPassword, getMosquittoConfig, type MqttPublicEndpoint } from './env';
+import { createCommandRoutes } from './routes/commands';
+import { createDeviceRoutes } from './routes/devices';
+import { createGatewayRoutes, type GatewayStatsProvider } from './routes/gateways';
 import { createMembersRoutes } from './routes/members';
 import { createMeRoutes } from './routes/me';
+import { createTelemetryRoutes } from './routes/telemetry';
 import { createWorkspaceRoutes } from './routes/workspaces';
 
 export interface AppDependencies {
   db: Database;
   auth?: Auth;
+  broker?: MqttBroker;
+  mqttEndpoint?: MqttPublicEndpoint;
+  gatewayStatsProvider?: GatewayStatsProvider;
+  demoGatewayPassword?: string;
+  telemetryLogger?: TelemetryIngestionLogger;
+  commandLogger?: CommandLogger;
+  commandTimeoutMs?: number;
+  commandSweepIntervalMs?: number;
+  commandNow?: () => Date;
+  signal?: AbortSignal;
 }
 
 function copyResponseHeaders(source?: Headers): Headers {
@@ -59,8 +81,64 @@ function isApiErrorLike(error: unknown): error is ApiErrorLike {
   );
 }
 
-export function createApp({ db, auth: providedAuth }: AppDependencies) {
+export function createApp({
+  db,
+  auth: providedAuth,
+  broker,
+  mqttEndpoint,
+  gatewayStatsProvider,
+  demoGatewayPassword,
+  telemetryLogger,
+  commandLogger,
+  commandTimeoutMs,
+  commandSweepIntervalMs,
+  commandNow,
+  signal,
+}: AppDependencies) {
   const auth = providedAuth ?? createAuth(db);
+
+  if (broker) {
+    const removeDynSecConnect = broker.onConnect(async () => {
+      try {
+        await reconcileBrokerGateways({
+          db,
+          broker,
+          demoPassword: demoGatewayPassword ?? getDemoGatewayPassword(),
+          adminUsername: getMosquittoConfig().username,
+        });
+      } catch (error) {
+        console.error('Failed to reconcile Mosquitto Dynamic Security on connect.', error);
+      }
+    });
+
+    const disposeIngestion = registerTelemetryIngestion({
+      db,
+      broker,
+      logger: telemetryLogger,
+    });
+
+    const disposeCommands = registerCommandAckListener({
+      db,
+      broker,
+      logger: commandLogger,
+      now: commandNow,
+      timeoutMs: commandTimeoutMs,
+      sweepIntervalMs: commandSweepIntervalMs,
+    });
+
+    if (signal) {
+      const cleanup = () => {
+        removeDynSecConnect();
+        disposeIngestion();
+        disposeCommands();
+      };
+      if (signal.aborted) {
+        cleanup();
+      } else {
+        signal.addEventListener('abort', cleanup, { once: true });
+      }
+    }
+  }
 
   return new Hono()
     .basePath('/api')
@@ -155,6 +233,28 @@ export function createApp({ db, auth: providedAuth }: AppDependencies) {
     })
     .route('/workspaces', createWorkspaceRoutes({ db, auth }))
     .route('/me', createMeRoutes({ db, auth }))
+    .route(
+      '/',
+      createGatewayRoutes({
+        db,
+        auth,
+        broker,
+        mqttEndpoint,
+        statsProvider: gatewayStatsProvider,
+      }),
+    )
+    .route('/', createDeviceRoutes({ db, auth }))
+    .route('/', createTelemetryRoutes({ db, auth }))
+    .route(
+      '/',
+      createCommandRoutes({
+        db,
+        auth,
+        broker,
+        now: commandNow,
+        timeoutMs: commandTimeoutMs,
+      }),
+    )
     .route('/', createMembersRoutes({ db, auth }));
 }
 

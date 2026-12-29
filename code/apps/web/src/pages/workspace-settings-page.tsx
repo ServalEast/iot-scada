@@ -141,8 +141,7 @@ export function WorkspaceSettingsPage() {
   if (meQuery.isPending) {
     return (
       <section className="max-w-[980px] rounded-xl border border-line bg-surface p-6">
-        <h1 className="text-[24px] font-bold leading-[1.2] text-ink">空间设置</h1>
-        <p className="mt-2 text-[13px] text-ink-secondary">加载中…</p>
+        <p className="text-[13px] text-ink-secondary">加载中…</p>
       </section>
     );
   }
@@ -150,10 +149,9 @@ export function WorkspaceSettingsPage() {
   if (!workspace) {
     return (
       <section className="max-w-[980px] rounded-xl border border-line bg-surface p-6">
-        <h1 className="text-[24px] font-bold leading-[1.2] text-ink">空间设置</h1>
         <div
           role="alert"
-          className="mt-4 rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger-soft-foreground"
+          className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger-soft-foreground"
         >
           无法加载当前 Workspace，请创建或切换一个 Workspace 后重试。
         </div>
@@ -183,28 +181,23 @@ export function WorkspaceSettingsPage() {
   };
 
   return (
-    <div className="max-w-[980px]">
-      <h1 className="text-[24px] font-bold leading-[1.2] text-ink">空间设置</h1>
-      <p className="mt-1.5 text-[13px] leading-[1.2] text-ink-secondary">
-        管理 Workspace 基本信息、唯一 Owner 所有权转让与空间删除
-      </p>
-
+    <div className="flex max-w-[980px] flex-col gap-5">
       {notice ? (
         <div
           role="status"
-          className="mt-4 rounded-md border border-brand/30 bg-brand-soft px-3 py-2 text-xs leading-relaxed text-brand-soft-foreground"
+          className="rounded-md border border-brand/30 bg-brand-soft px-3 py-2 text-xs leading-relaxed text-brand-soft-foreground"
         >
           {notice}
         </div>
       ) : null}
 
       {!isOwner ? (
-        <div className="mt-4 rounded-lg border border-line bg-subtle px-4 py-3 text-xs leading-relaxed text-ink-secondary">
+        <div className="rounded-lg border border-line bg-subtle px-4 py-3 text-xs leading-relaxed text-ink-secondary">
           {`只读模式：仅 Owner 可重命名 Workspace、转让所有权或删除 Workspace。你当前的角色为 ${workspace.role}。`}
         </div>
       ) : null}
 
-      <div className="mt-6 flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
         <Card>
           <CardContent>
             <CardTitle>基本信息</CardTitle>
@@ -258,7 +251,7 @@ export function WorkspaceSettingsPage() {
           <Card>
             <CardContent>
               <CardTitle>转让所有权（仅 Owner 可见）</CardTitle>
-              <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-3 py-3 text-xs font-medium leading-[1.4] text-[#92400e] dark:border-warning/40 dark:bg-warning/10 dark:text-warning">
+              <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning-soft px-3 py-3 text-xs font-medium leading-[1.4] text-warning-soft-foreground">
                 <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
                 <span>
                   每个 Workspace 任意时刻有且仅有 1 名 Owner；转让后你的 Role 将自动变为 Editor。
@@ -321,7 +314,7 @@ export function WorkspaceSettingsPage() {
         ) : null}
 
         {isOwner ? (
-          <Card className="border-[#fca5a5] dark:border-danger/40">
+          <Card className="border-danger/40">
             <CardContent>
               <CardTitle className="text-danger">危险区域</CardTitle>
               <p className="mt-3 text-[13px] leading-[1.4] text-ink-secondary">

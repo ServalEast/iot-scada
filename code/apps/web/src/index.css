@@ -23,6 +23,10 @@
   --token-text-muted: #94a3b8;
   --token-brand-soft: #e0f2fe;
   --token-brand-soft-foreground: #0284c7;
+  --token-success-soft: #dcfce7;
+  --token-success-soft-foreground: #15803d;
+  --token-warning-soft: #fef3c7;
+  --token-warning-soft-foreground: #b45309;
   --token-danger-soft: #fee2e2;
   --token-danger-soft-foreground: #dc2626;
 
@@ -63,6 +67,10 @@
   --token-brand-hover: #7dd3fc;
   --token-brand-soft: #0c4a6e;
   --token-brand-soft-foreground: #38bdf8;
+  --token-success-soft: rgb(22 163 74 / 0.2);
+  --token-success-soft-foreground: var(--token-success);
+  --token-warning-soft: rgb(217 119 6 / 0.2);
+  --token-warning-soft-foreground: var(--token-warning);
   --token-danger: #ef4444;
   --token-danger-soft: #450a0a;
   --token-danger-soft-foreground: #ef4444;
@@ -98,7 +106,11 @@
   --color-danger-soft: var(--token-danger-soft);
   --color-danger-soft-foreground: var(--token-danger-soft-foreground);
   --color-success: var(--token-success);
+  --color-success-soft: var(--token-success-soft);
+  --color-success-soft-foreground: var(--token-success-soft-foreground);
   --color-warning: var(--token-warning);
+  --color-warning-soft: var(--token-warning-soft);
+  --color-warning-soft-foreground: var(--token-warning-soft-foreground);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

@@ -54,4 +54,4 @@ Git 位于仓库根目录，通过 GitHub Issues 和 PR（`gh` CLI）协作。�
 
 ### UI 设计
 
-通过 `penpot` MCP 服务使用 Penpot（`/design-penpot` 在 `/to-spec` 之前执行）。执行 `/to-spec`、`/to-tickets`、前端 `/implement` 或 UI `/code-review` 前，读取 `docs/agents/ui-design.zh.md`。
+通过 `penpot` MCP 服务使用 Penpot（UI 设计阶段在 `/to-spec` 之前执行）。执行 `/to-spec`、`/to-tickets`、前端 `/implement`、`/implement-spec` 或 UI `/code-review` 前，读取 `docs/agents/ui-design.zh.md`。

@@ -22,14 +22,22 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/iot_scada
       BETTER_AUTH_URL: http://localhost:3000
       BETTER_AUTH_SECRET: ci-only-not-a-real-secret-change-me
+      MQTT_URL: mqtt://127.0.0.1:1883
+      MQTT_TEST_URL: mqtt://127.0.0.1:1883
+      MQTT_TEST_USER: admin
+      MQTT_TEST_PASSWORD: ci-mosquitto-admin-password
+      MOSQUITTO_DYNSEC_ADMIN_USER: admin
+      MOSQUITTO_DYNSEC_PASSWORD: ci-mosquitto-admin-password
+      DEMO_GATEWAY_PASSWORD: demo-gateway-password-local-only
 
     services:
       postgres:
-        image: postgres:16-alpine
+        image: timescale/timescaledb:2.32.3-pg16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: iot_scada
+          TIMESCALEDB_TELEMETRY: 'off'
         ports:
           - 5432:5432
         options: >-
@@ -41,6 +49,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Start Mosquitto 2.1 broker for protocol and smoke tests
+        run: |
+          docker run -d --name ci-mosquitto \
+            -p 127.0.0.1:1883:1883 \
+            -e MOSQUITTO_DYNSEC_ADMIN_USER="$MOSQUITTO_DYNSEC_ADMIN_USER" \
+            -e MOSQUITTO_DYNSEC_PASSWORD="$MOSQUITTO_DYNSEC_PASSWORD" \
+            -v "${{ github.workspace }}/code/infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" \
+            -v "${{ github.workspace }}/code/infra/mosquitto/entrypoint.sh:/mosquitto-entrypoint.sh:ro" \
+            --entrypoint /bin/ash \
+            eclipse-mosquitto:2.1.4-alpine /mosquitto-entrypoint.sh /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf
+          for i in $(seq 1 30); do
+            if nc -z 127.0.0.1 1883; then
+              echo "Mosquitto is ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs ci-mosquitto
+          exit 1
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -74,10 +102,18 @@ jobs:
         working-directory: code
         run: pnpm db:migrate
 
-      - name: Run tests against PostgreSQL
+      - name: Run tests against TimescaleDB and Mosquitto
         working-directory: code
         run: pnpm test
+
+      - name: Run M2 end-to-end smoke check
+        working-directory: code
+        run: pnpm smoke:m2
 
       - name: Build
         working-directory: code
         run: pnpm build
+
+      - name: Stop Mosquitto broker
+        if: always()
+        run: docker rm -f -v ci-mosquitto || true

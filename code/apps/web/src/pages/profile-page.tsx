@@ -48,7 +48,7 @@ const themeCardOptions: readonly ThemeCardOption[] = [
     value: 'system',
     title: '跟随系统',
     description: '自动匹配操作系统亮暗模式',
-    swatchClassName: 'border border-ink bg-[#f8fafc]',
+    swatchClassName: 'border border-ink bg-slate-50',
   },
   {
     value: 'light',
@@ -60,7 +60,7 @@ const themeCardOptions: readonly ThemeCardOption[] = [
     value: 'dark',
     title: '深色模式',
     description: '低眩光暗色，适合监控室大屏',
-    swatchClassName: 'border border-[#334155] bg-[#0f172a]',
+    swatchClassName: 'border border-slate-700 bg-slate-900',
   },
 ];
 
@@ -364,19 +364,10 @@ function PasswordCard() {
 
 export function ProfilePage() {
   return (
-    <div className="max-w-[820px]">
-      <header>
-        <h1 className="text-2xl font-bold leading-tight text-ink">个人资料与安全</h1>
-        <p className="mt-1.5 text-[13px] leading-[1.2] text-ink-secondary">
-          管理你的昵称、界面主题偏好与登录密码
-        </p>
-      </header>
-
-      <div className="mt-6 flex flex-col gap-6">
-        <BasicInfoCard />
-        <AppearanceCard />
-        <PasswordCard />
-      </div>
+    <div className="flex max-w-[820px] flex-col gap-6">
+      <BasicInfoCard />
+      <AppearanceCard />
+      <PasswordCard />
     </div>
   );
 }
