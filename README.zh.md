@@ -29,7 +29,8 @@
 │   └── agents/                    # Issue tracker、triage、领域与 UI 设计代理指南
 └── code/                          # pnpm workspaces Monorepo
     ├── .env.example               # 本地环境变量模板
-    ├── docker-compose.yml         # 本地 PostgreSQL 16 服务
+    ├── docker-compose.yml         # 本地 TimescaleDB (PG16) 与 Mosquitto 2.1 服务
+    ├── infra/mosquitto/           # Mosquitto 2.1 配置与非交互初始化脚本
     ├── package.json               # 根脚本（dev、build、test、db:*）
     ├── apps/
     │   ├── api/                   # Hono API、Better Auth、Drizzle ORM、迁移与 seed
@@ -80,11 +81,14 @@ pnpm db:up && pnpm db:migrate && pnpm db:seed && pnpm dev
 | `DATABASE_URL`       | `postgres://postgres:postgres@localhost:5432/iot_scada`  | API、迁移与 `seed` 使用的 PostgreSQL 连接串。                                            |
 | `PORT`               | `3000`                                                   | API 服务监听端口。                                                                       |
 | `BETTER_AUTH_URL`    | `http://localhost:3000`                                  | 用于 Better Auth Cookie 与受信任来源的 API 基础地址。                                    |
-| `BETTER_AUTH_SECRET` | `iot-scada-local-development-secret-change-me`（仅本地） | Better Auth 签名密钥；非本地环境必须替换为足够长的随机值，`NODE_ENV=production` 时必填。 |
+| `BETTER_AUTH_SECRET`          | `iot-scada-local-development-secret-change-me`（仅本地） | Better Auth 签名密钥；非本地环境必须替换为足够长的随机值，`NODE_ENV=production` 时必填。 |
+| `MQTT_URL`                    | `mqtt://localhost:1883`                                  | API 连接 Mosquitto MQTT Broker 的地址。                                                  |
+| `MOSQUITTO_DYNSEC_ADMIN_USER` | `admin`                                                  | 首次启动初始化的 Mosquitto Dynamic Security 管理员用户名。                               |
+| `MOSQUITTO_DYNSEC_PASSWORD`   | `iot-scada-local-dynsec-change-me`（仅本地）             | Mosquitto Dynamic Security 管理员密码；非本地环境必须替换，`NODE_ENV=production` 时必填。 |
 
 ## 数据库与演示数据 seed
 
-本地 PostgreSQL 由 Docker Compose 提供（`postgres:16-alpine`，端口 `5432`，数据库 `iot_scada`，持久化卷 `iot_scada_pgdata`）。
+本地 PostgreSQL + TimescaleDB 由 Docker Compose 提供（`timescale/timescaledb:2.32.3-pg16`，`TIMESCALEDB_TELEMETRY=off`，端口 `5432`，数据库 `iot_scada`，持久化卷 `iot_scada_pgdata`），同时提供 Eclipse Mosquitto（`eclipse-mosquitto:2.1.4-alpine`，端口 `1883`，持久化卷 `iot_scada_mosquitto_data`）。若从 M1 时期旧 `postgres:16-alpine` 卷升级，推荐执行 `docker compose down -v && docker compose up -d --wait` 重建卷，或在迁移前向 PostgreSQL 传入 `-c shared_preload_libraries=timescaledb -c timescaledb.telemetry_level=off`。
 
 ```bash
 cd code

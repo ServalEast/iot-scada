@@ -25,11 +25,12 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16-alpine
+        image: timescale/timescaledb:2.32.3-pg16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: iot_scada
+          TIMESCALEDB_TELEMETRY: 'off'
         ports:
           - 5432:5432
         options: >-
