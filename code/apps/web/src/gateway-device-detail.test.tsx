@@ -240,9 +240,11 @@ describe('Gateway Detail & Device Tag Registry', () => {
     await user.type(minInput, '0');
     await user.click(within(createDialog).getByRole('button', { name: '创建 Tag' }));
 
-    expect(await screen.findByText('鼓风机频率设定')).toBeInTheDocument();
-    expect(screen.getByText('0 ~ 50')).toBeInTheDocument();
-    expect(screen.getByText('rw')).toBeInTheDocument();
+    expect(await screen.findAllByText('鼓风机频率设定')).not.toHaveLength(0);
+    const historyPanel = screen.getByRole('complementary', { name: '历史 Telemetry 面板' });
+    expect(historyPanel).toHaveTextContent('0 ~ 50');
+    const tagTable = screen.getByRole('table', { name: 'Tag 点位实时监控列表' });
+    expect(within(tagTable).getByText('rw')).toBeInTheDocument();
 
     // Edit Tag: switch dataType to boolean hides min/max inputs
     await user.click(screen.getByRole('button', { name: '编辑 鼓风机频率设定' }));
@@ -250,7 +252,7 @@ describe('Gateway Detail & Device Tag Registry', () => {
     await user.selectOptions(within(editDialog).getByLabelText('数据类型 *'), 'boolean');
     expect(within(editDialog).queryByLabelText('最小值 min（可选）')).not.toBeInTheDocument();
     await user.click(within(editDialog).getByRole('button', { name: '保存' }));
-    expect(await screen.findByText('boolean')).toBeInTheDocument();
+    expect(await within(tagTable).findByText('boolean')).toBeInTheDocument();
 
     // Delete Tag
     await user.click(screen.getByRole('button', { name: '删除 鼓风机频率设定' }));

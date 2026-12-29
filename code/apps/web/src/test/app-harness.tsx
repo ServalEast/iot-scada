@@ -2,9 +2,13 @@ import {
   buildGatewayRoleName,
   buildGatewayTopics,
   buildSampleTelemetryPayload,
+  telemetryRangeToMs,
+  type DeviceLatestTelemetryResponse,
   type DeviceSummary,
   type GatewaySummary,
   type TagSummary,
+  type TagTelemetryHistoryResponse,
+  type TelemetryRange,
 } from '@iot-scada/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
@@ -79,6 +83,8 @@ export interface ApiStubOptions {
   devices?: DeviceSummary[];
   tags?: TagSummary[];
   tagTotal?: number;
+  latestTelemetry?: Record<string, DeviceLatestTelemetryResponse>;
+  telemetryHistory?: Record<string, Partial<Record<TelemetryRange, TagTelemetryHistoryResponse>>>;
 }
 
 export const stubUser: StubUser = {
@@ -218,6 +224,8 @@ export function installApiStub(options: ApiStubOptions = {}) {
     devices: options.devices ? options.devices.map((d) => ({ ...d })) : [],
     tags: options.tags ? options.tags.map((t) => ({ ...t })) : [],
     tagTotal: options.tagTotal ?? 0,
+    latestTelemetry: options.latestTelemetry ?? {},
+    telemetryHistory: options.telemetryHistory ?? {},
     gatewayCounter: 0,
     deviceCounter: 0,
     tagCounter: 0,
@@ -965,6 +973,88 @@ export function installApiStub(options: ApiStubOptions = {}) {
       state.devices = state.devices.filter((d) => d.id !== devId);
       state.tags = state.tags.filter((t) => t.deviceId !== devId);
       return jsonResponse({ success: true });
+    }
+
+    const deviceLatestMatch = url.pathname.match(
+      /^\/api\/workspaces\/([^/]+)\/gateways\/([^/]+)\/devices\/([^/]+)\/telemetry\/latest$/,
+    );
+    if (deviceLatestMatch && method === 'GET') {
+      if (!state.signedIn) {
+        return authError();
+      }
+      const wsId = decodeSegment(deviceLatestMatch[1]!);
+      const gwId = decodeSegment(deviceLatestMatch[2]!);
+      const devId = decodeSegment(deviceLatestMatch[3]!);
+      if (!state.workspace || wsId !== state.workspace.id) {
+        return forbiddenError();
+      }
+      const gw = state.gateways.find((g) => g.workspaceId === wsId && g.id === gwId);
+      const dev = state.devices.find(
+        (d) => d.workspaceId === wsId && d.gatewayId === gwId && d.id === devId,
+      );
+      if (!gw || !dev) {
+        return jsonResponse({ error: 'device_not_found', message: 'Device 不存在' }, 404);
+      }
+      const configured = state.latestTelemetry[devId];
+      if (configured) {
+        return jsonResponse(configured);
+      }
+      const devTags = state.tags.filter((t) => t.deviceId === devId);
+      return jsonResponse({
+        gatewayOnline: gw.online,
+        gatewayLastSeenAt: gw.lastSeenAt,
+        values: devTags.map((t) => ({
+          tagId: t.id,
+          key: t.key,
+          value: null,
+          quality: null,
+          ts: null,
+        })),
+      });
+    }
+
+    const tagHistoryMatch = url.pathname.match(
+      /^\/api\/workspaces\/([^/]+)\/gateways\/([^/]+)\/devices\/([^/]+)\/tags\/([^/]+)\/telemetry$/,
+    );
+    if (tagHistoryMatch && method === 'GET') {
+      if (!state.signedIn) {
+        return authError();
+      }
+      const wsId = decodeSegment(tagHistoryMatch[1]!);
+      const gwId = decodeSegment(tagHistoryMatch[2]!);
+      const devId = decodeSegment(tagHistoryMatch[3]!);
+      const tagId = decodeSegment(tagHistoryMatch[4]!);
+      if (!state.workspace || wsId !== state.workspace.id) {
+        return forbiddenError();
+      }
+      const targetTag = state.tags.find(
+        (t) =>
+          t.workspaceId === wsId && t.gatewayId === gwId && t.deviceId === devId && t.id === tagId,
+      );
+      if (!targetTag) {
+        return jsonResponse({ error: 'tag_not_found', message: 'Tag 不存在' }, 404);
+      }
+      const rawRange = url.searchParams.get('range') ?? '1h';
+      if (rawRange !== '15m' && rawRange !== '1h' && rawRange !== '6h' && rawRange !== '24h') {
+        return jsonResponse({ error: 'validation_error', message: '时间范围参数无效' }, 400);
+      }
+      const configured = state.telemetryHistory[tagId]?.[rawRange];
+      if (configured) {
+        return jsonResponse(configured);
+      }
+      const to = new Date();
+      const from = new Date(to.getTime() - telemetryRangeToMs(rawRange));
+      return jsonResponse({
+        tagId: targetTag.id,
+        key: targetTag.key,
+        dataType: targetTag.dataType,
+        unit: targetTag.unit,
+        range: rawRange,
+        from: from.toISOString(),
+        to: to.toISOString(),
+        stats: { count: 0, min: null, avg: null, max: null },
+        samples: [],
+      });
     }
 
     const tagsMatch = url.pathname.match(

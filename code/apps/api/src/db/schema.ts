@@ -5,6 +5,7 @@ import {
   doublePrecision,
   index,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -226,6 +227,39 @@ export const tag = pgTable(
     check(
       'tag_numeric_bounds_check',
       sql`(${table.dataType} = 'number' and (${table.min} is null or ${table.max} is null or ${table.min} <= ${table.max})) or (${table.dataType} <> 'number' and ${table.min} is null and ${table.max} is null)`,
+    ),
+  ],
+);
+
+export const telemetry = pgTable(
+  'telemetry',
+  {
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    gatewayId: text('gateway_id')
+      .notNull()
+      .references(() => gateway.id, { onDelete: 'cascade' }),
+    deviceId: text('device_id')
+      .notNull()
+      .references(() => device.id, { onDelete: 'cascade' }),
+    tagId: text('tag_id')
+      .notNull()
+      .references(() => tag.id, { onDelete: 'cascade' }),
+    ts: timestamp('ts', { withTimezone: true }).notNull(),
+    valueNum: doublePrecision('value_num'),
+    valueBool: boolean('value_bool'),
+    valueText: text('value_text'),
+    quality: text('quality').notNull().default('good'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tagId, table.ts] }),
+    index('telemetry_tag_ts_desc_idx').on(table.tagId, table.ts.desc()),
+    index('telemetry_workspace_ts_desc_idx').on(table.workspaceId, table.ts.desc()),
+    check('telemetry_quality_check', sql`${table.quality} in ('good', 'bad', 'uncertain')`),
+    check(
+      'telemetry_single_value_check',
+      sql`num_nonnulls(${table.valueNum}, ${table.valueBool}, ${table.valueText}) = 1`,
     ),
   ],
 );
