@@ -27,7 +27,10 @@ describe('App Shell', () => {
 
     // Business modules sit directly in the sidebar navigation
     const nav = screen.getByRole('navigation', { name: '主导航' });
-    expect(within(nav).getByText('设备接入')).toHaveAttribute('aria-disabled', 'true');
+    expect(within(nav).getByRole('link', { name: '设备接入' })).toHaveAttribute(
+      'href',
+      '/gateways',
+    );
     expect(within(nav).getByText('组态画布 · M3')).toHaveAttribute('aria-disabled', 'true');
     expect(within(nav).getByText('图表大屏 · M3')).toHaveAttribute('aria-disabled', 'true');
     expect(within(nav).getByText('告警通知 · M4')).toHaveAttribute('aria-disabled', 'true');

@@ -2,9 +2,12 @@ import { roleSchema, type HealthResponse, type MeResponse } from '@iot-scada/sha
 import { and, eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { createAuth, signUpWithDefaultWorkspace, type Auth, type SignUpEmailInput } from './auth';
+import { reconcileBrokerGateways } from './broker/dynsec-sync';
 import type { MqttBroker } from './broker/types';
 import type { Database } from './db/client';
 import * as schema from './db/schema';
+import { getDemoGatewayPassword, getMosquittoConfig, type MqttPublicEndpoint } from './env';
+import { createGatewayRoutes, type GatewayStatsProvider } from './routes/gateways';
 import { createMembersRoutes } from './routes/members';
 import { createMeRoutes } from './routes/me';
 import { createWorkspaceRoutes } from './routes/workspaces';
@@ -13,6 +16,9 @@ export interface AppDependencies {
   db: Database;
   auth?: Auth;
   broker?: MqttBroker;
+  mqttEndpoint?: MqttPublicEndpoint;
+  gatewayStatsProvider?: GatewayStatsProvider;
+  demoGatewayPassword?: string;
 }
 
 function copyResponseHeaders(source?: Headers): Headers {
@@ -61,8 +67,30 @@ function isApiErrorLike(error: unknown): error is ApiErrorLike {
   );
 }
 
-export function createApp({ db, auth: providedAuth, broker: _broker }: AppDependencies) {
+export function createApp({
+  db,
+  auth: providedAuth,
+  broker,
+  mqttEndpoint,
+  gatewayStatsProvider,
+  demoGatewayPassword,
+}: AppDependencies) {
   const auth = providedAuth ?? createAuth(db);
+
+  if (broker) {
+    broker.onConnect(async () => {
+      try {
+        await reconcileBrokerGateways({
+          db,
+          broker,
+          demoPassword: demoGatewayPassword ?? getDemoGatewayPassword(),
+          adminUsername: getMosquittoConfig().username,
+        });
+      } catch (error) {
+        console.error('Failed to reconcile Mosquitto Dynamic Security on connect.', error);
+      }
+    });
+  }
 
   return new Hono()
     .basePath('/api')
@@ -157,6 +185,16 @@ export function createApp({ db, auth: providedAuth, broker: _broker }: AppDepend
     })
     .route('/workspaces', createWorkspaceRoutes({ db, auth }))
     .route('/me', createMeRoutes({ db, auth }))
+    .route(
+      '/',
+      createGatewayRoutes({
+        db,
+        auth,
+        broker,
+        mqttEndpoint,
+        statsProvider: gatewayStatsProvider,
+      }),
+    )
     .route('/', createMembersRoutes({ db, auth }));
 }
 

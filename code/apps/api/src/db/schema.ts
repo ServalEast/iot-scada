@@ -125,3 +125,37 @@ export const invitation = pgTable(
     check('invitation_role_check', sql`${table.role} in ('Editor', 'Viewer')`),
   ],
 );
+
+export const gateway = pgTable(
+  'gateway',
+  {
+    id: text('id').primaryKey(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    description: text('description'),
+    mqttUsername: text('mqtt_username').notNull().unique(),
+    mqttClientId: text('mqtt_client_id').notNull().unique(),
+    credentialState: text('credential_state').notNull().default('active'),
+    credentialHash: text('credential_hash'),
+    aclSyncStatus: text('acl_sync_status').notNull().default('pending'),
+    isDemo: boolean('is_demo').notNull().default(false),
+    online: boolean('online').notNull().default(false),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('gateway_workspace_id_idx').on(table.workspaceId),
+    index('gateway_workspace_online_idx').on(table.workspaceId, table.online),
+    check(
+      'gateway_credential_state_check',
+      sql`${table.credentialState} in ('active', 'needs_rotation')`,
+    ),
+    check(
+      'gateway_acl_sync_status_check',
+      sql`${table.aclSyncStatus} in ('synced', 'pending', 'needs_rotation', 'error')`,
+    ),
+  ],
+);

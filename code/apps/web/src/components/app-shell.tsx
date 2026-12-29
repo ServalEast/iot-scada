@@ -20,10 +20,10 @@ import { ThemeSwitcher } from './theme-switcher';
 import { WorkspaceSwitcher } from './workspace-switcher';
 
 const businessNavItems = [
-  { label: '设备接入', icon: Router },
-  { label: '组态画布 · M3', icon: Layers },
-  { label: '图表大屏 · M3', icon: BarChart3 },
-  { label: '告警通知 · M4', icon: Bell },
+  { label: '设备接入', to: '/gateways', icon: Router },
+  { label: '组态画布 · M3', to: null, icon: Layers },
+  { label: '图表大屏 · M3', to: null, icon: BarChart3 },
+  { label: '告警通知 · M4', to: null, icon: Bell },
 ] as const;
 
 const accountMenuItems = [
@@ -114,6 +114,26 @@ export function AppShell() {
           <ul className="flex flex-col gap-1">
             {businessNavItems.map((item) => {
               const Icon = item.icon;
+              if (item.to) {
+                const active = location.pathname.startsWith(item.to);
+                return (
+                  <li key={item.label}>
+                    <Link
+                      to={item.to}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        active
+                          ? 'bg-brand-soft text-brand-soft-foreground'
+                          : 'text-ink-secondary hover:bg-subtle hover:text-ink',
+                      )}
+                    >
+                      <Icon aria-hidden="true" className="size-4 shrink-0" />
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              }
               return (
                 <li key={item.label}>
                   <span

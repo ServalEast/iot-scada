@@ -70,3 +70,46 @@ export function getMosquittoConfig(): MosquittoConfig {
   }
   return { url, username, password: LOCAL_MOSQUITTO_DYNSEC_PASSWORD };
 }
+
+export interface MqttPublicEndpoint {
+  host: string;
+  port: number;
+}
+
+export function getMqttPublicEndpoint(): MqttPublicEndpoint {
+  loadEnv();
+  const rawUrl = process.env.MQTT_URL || LOCAL_MQTT_URL;
+  let parsedHost = 'localhost';
+  let parsedPort = 1883;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.hostname) {
+      parsedHost = parsed.hostname;
+    }
+    if (parsed.port) {
+      const candidate = Number(parsed.port);
+      if (Number.isInteger(candidate) && candidate > 0) {
+        parsedPort = candidate;
+      }
+    }
+  } catch {
+    // Keep default endpoint when MQTT_URL is unparseable.
+  }
+
+  const host = process.env.MQTT_PUBLIC_HOST || parsedHost;
+  const rawPort = process.env.MQTT_PUBLIC_PORT;
+  if (rawPort) {
+    const candidate = Number(rawPort);
+    if (Number.isInteger(candidate) && candidate > 0) {
+      return { host, port: candidate };
+    }
+  }
+  return { host, port: parsedPort };
+}
+
+const LOCAL_DEMO_GATEWAY_PASSWORD = 'DemoGatewayPass123!';
+
+export function getDemoGatewayPassword(): string {
+  loadEnv();
+  return process.env.DEMO_GATEWAY_PASSWORD || LOCAL_DEMO_GATEWAY_PASSWORD;
+}

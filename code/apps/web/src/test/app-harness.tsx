@@ -1,3 +1,4 @@
+import { buildGatewayTopics, type GatewaySummary } from '@iot-scada/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -67,6 +68,8 @@ export interface ApiStubOptions {
   members?: StubMember[];
   invitations?: StubInvitation[];
   invitationDetails?: Record<string, StubInvitationOutcome>;
+  gateways?: GatewaySummary[];
+  tagTotal?: number;
 }
 
 export const stubUser: StubUser = {
@@ -200,6 +203,11 @@ export function installApiStub(options: ApiStubOptions = {}) {
       StubInvitationOutcome
     >,
     generatedInvitationCount: 0,
+    gateways: options.gateways
+      ? options.gateways.map((g) => ({ ...g, topics: { ...g.topics } }))
+      : [],
+    tagTotal: options.tagTotal ?? 0,
+    gatewayCounter: 0,
   };
   const requests: ApiRequestRecord[] = [];
   let workspaceCounter = initialWorkspaces.length;
@@ -658,6 +666,152 @@ export function installApiStub(options: ApiStubOptions = {}) {
       }
       state.invitations = state.invitations.filter((invitation) => invitation.id !== invitationId);
       state.invitationDetails[invitationId] = { status: 'revoked' };
+      return jsonResponse({ success: true });
+    }
+
+    const gatewaysMatch = url.pathname.match(/^\/api\/workspaces\/([^/]+)\/gateways$/);
+    if (gatewaysMatch && (method === 'GET' || method === 'POST')) {
+      if (!state.signedIn) {
+        return authError();
+      }
+      const wsId = decodeSegment(gatewaysMatch[1]!);
+      if (!state.workspace || wsId !== state.workspace.id) {
+        return forbiddenError();
+      }
+      if (method === 'GET') {
+        const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+        const status = url.searchParams.get('status') ?? 'all';
+        const scoped = state.gateways.filter((g) => g.workspaceId === wsId);
+        const filtered = scoped.filter((g) => {
+          if (status === 'online' && !g.online) return false;
+          if (status === 'offline' && g.online) return false;
+          if (q && !g.name.toLowerCase().includes(q) && !g.mqttUsername.toLowerCase().includes(q)) {
+            return false;
+          }
+          return true;
+        });
+        return jsonResponse({
+          gateways: filtered,
+          summary: {
+            gatewayOnline: scoped.filter((g) => g.online).length,
+            gatewayTotal: scoped.length,
+            deviceTotal: scoped.reduce((sum, g) => sum + g.deviceCount, 0),
+            tagTotal: state.tagTotal,
+          },
+        });
+      }
+      if (state.workspace.role === 'Viewer') {
+        return forbiddenError();
+      }
+      state.gatewayCounter += 1;
+      const gwId = `gw-stub-${state.gatewayCounter}`;
+      const username = `gw_stub_${String(state.gatewayCounter).padStart(2, '0')}`;
+      const password = `iot_sec_stub_password_${state.gatewayCounter}`;
+      const now = new Date().toISOString();
+      const topics = buildGatewayTopics(wsId, gwId);
+      const gateway: GatewaySummary = {
+        id: gwId,
+        workspaceId: wsId,
+        name: typeof body?.name === 'string' ? body.name.trim() : gwId,
+        description: typeof body?.description === 'string' ? body.description.trim() || null : null,
+        mqttUsername: username,
+        mqttClientId: username,
+        credentialState: 'active',
+        aclSyncStatus: 'synced',
+        isDemo: false,
+        online: false,
+        lastSeenAt: null,
+        deviceCount: 0,
+        createdAt: now,
+        updatedAt: now,
+        topics,
+      };
+      state.gateways.push(gateway);
+      return jsonResponse(
+        {
+          gateway,
+          credentials: {
+            host: 'localhost',
+            port: 1883,
+            clientId: username,
+            username,
+            password,
+            topics,
+          },
+        },
+        201,
+      );
+    }
+
+    const gatewayRotateMatch = url.pathname.match(
+      /^\/api\/workspaces\/([^/]+)\/gateways\/([^/]+)\/rotate$/,
+    );
+    if (gatewayRotateMatch && method === 'POST') {
+      if (!state.signedIn) {
+        return authError();
+      }
+      const wsId = decodeSegment(gatewayRotateMatch[1]!);
+      const gwId = decodeSegment(gatewayRotateMatch[2]!);
+      if (!state.workspace || wsId !== state.workspace.id) {
+        return forbiddenError();
+      }
+      if (state.workspace.role === 'Viewer') {
+        return forbiddenError();
+      }
+      const target = state.gateways.find((g) => g.workspaceId === wsId && g.id === gwId);
+      if (!target) {
+        return jsonResponse({ error: 'gateway_not_found', message: 'Gateway 不存在' }, 404);
+      }
+      state.gatewayCounter += 1;
+      const newPassword = `iot_sec_rotated_${state.gatewayCounter}`;
+      target.credentialState = 'active';
+      target.aclSyncStatus = 'synced';
+      target.updatedAt = new Date().toISOString();
+      return jsonResponse({
+        gateway: target,
+        credentials: {
+          host: 'localhost',
+          port: 1883,
+          clientId: target.mqttClientId,
+          username: target.mqttUsername,
+          password: newPassword,
+          topics: target.topics,
+        },
+      });
+    }
+
+    const gatewayItemMatch = url.pathname.match(/^\/api\/workspaces\/([^/]+)\/gateways\/([^/]+)$/);
+    if (gatewayItemMatch && (method === 'GET' || method === 'PATCH' || method === 'DELETE')) {
+      if (!state.signedIn) {
+        return authError();
+      }
+      const wsId = decodeSegment(gatewayItemMatch[1]!);
+      const gwId = decodeSegment(gatewayItemMatch[2]!);
+      if (!state.workspace || wsId !== state.workspace.id) {
+        return forbiddenError();
+      }
+      const target = state.gateways.find((g) => g.workspaceId === wsId && g.id === gwId);
+      if (!target) {
+        return jsonResponse({ error: 'gateway_not_found', message: 'Gateway 不存在' }, 404);
+      }
+      if (method === 'GET') {
+        return jsonResponse({ gateway: target });
+      }
+      if (state.workspace.role === 'Viewer') {
+        return forbiddenError();
+      }
+      if (method === 'PATCH') {
+        if (typeof body?.name === 'string') {
+          target.name = body.name.trim();
+        }
+        if (body?.description === null || typeof body?.description === 'string') {
+          target.description =
+            typeof body.description === 'string' ? body.description.trim() || null : null;
+        }
+        target.updatedAt = new Date().toISOString();
+        return jsonResponse({ gateway: target });
+      }
+      state.gateways = state.gateways.filter((g) => !(g.workspaceId === wsId && g.id === gwId));
       return jsonResponse({ success: true });
     }
 
