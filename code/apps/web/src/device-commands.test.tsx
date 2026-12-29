@@ -24,6 +24,7 @@ function makeFixture() {
     aclSyncStatus: 'synced',
     isDemo: true,
     online: true,
+    statusChangedAt: nowIso,
     lastSeenAt: nowIso,
     deviceCount: 1,
     createdAt: nowIso,
@@ -177,7 +178,7 @@ describe('Device Detail inline Command controls & receipt table', () => {
       }),
     ];
 
-    renderApp({
+    const { stub } = renderApp({
       signedIn: true,
       route: `/gateways/${gateway.id}/devices/${device.id}`,
       gateways: [gateway],
@@ -220,12 +221,20 @@ describe('Device Detail inline Command controls & receipt table', () => {
       expect(within(cmdTable).getAllByText('blower_run → false')).toHaveLength(2);
     });
 
-    // Out-of-range numeric value shows inline error alert
+    // Out-of-range numeric value is rejected client-side before calling the API
     const freqInput = screen.getByLabelText('鼓风机频率 设定值');
+    expect(freqInput).toHaveAttribute('min', '0');
+    expect(freqInput).toHaveAttribute('max', '50');
+    const postCountBeforeInvalid = stub.requests.filter(
+      (r) => r.method === 'POST' && r.path.endsWith('/commands'),
+    ).length;
     await user.clear(freqInput);
     await user.type(freqInput, '60');
     await user.click(screen.getByRole('button', { name: '下发 鼓风机频率' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('超出允许范围');
+    expect(
+      stub.requests.filter((r) => r.method === 'POST' && r.path.endsWith('/commands')),
+    ).toHaveLength(postCountBeforeInvalid);
 
     // Valid numeric value dispatches and appears in receipt table
     await user.clear(freqInput);

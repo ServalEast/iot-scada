@@ -7,6 +7,7 @@ import type {
 } from '@iot-scada/shared';
 import { Send } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { InfoTooltip } from '@/components/ui/info-tooltip';
 import { formatTime } from '@/lib/format';
@@ -71,21 +72,19 @@ function formatCommandReason(cmd: CommandSummary): string {
   return cmd.errorReason ?? '指令执行失败';
 }
 
+const COMMAND_STATUS_VARIANTS: Record<CommandStatus, NonNullable<BadgeProps['variant']>> = {
+  pending: 'secondary',
+  sent: 'default',
+  succeeded: 'success',
+  failed: 'destructive',
+  timeout: 'warning',
+};
+
 export function CommandStatusBadge({ status }: { status: CommandStatus }) {
   return (
-    <span
-      className={cn(
-        'inline-flex h-6 items-center justify-center rounded-full px-2.5 text-[11px] font-medium leading-none',
-        status === 'pending' && 'bg-subtle text-ink-secondary',
-        status === 'sent' && 'bg-brand-soft text-brand-soft-foreground',
-        status === 'succeeded' &&
-          'bg-[#dcfce7] text-[#15803d] dark:bg-success/20 dark:text-success',
-        status === 'failed' && 'bg-danger-soft text-danger-soft-foreground',
-        status === 'timeout' && 'bg-[#fef3c7] text-[#b45309] dark:bg-warning/20 dark:text-warning',
-      )}
-    >
+    <Badge variant={COMMAND_STATUS_VARIANTS[status]} className="h-6 justify-center px-2.5">
       {status}
-    </span>
+    </Badge>
   );
 }
 
@@ -158,6 +157,14 @@ export function InlineTagControl({
         onValidationError(`「${tag.name}」设定值必须为有效数字`);
         return;
       }
+      const belowMin = tag.min !== null && tag.min !== undefined && numeric < tag.min;
+      const aboveMax = tag.max !== null && tag.max !== undefined && numeric > tag.max;
+      if (belowMin || aboveMax) {
+        onValidationError(
+          rangeHint ? `超出允许范围（${rangeHint}）` : `「${tag.name}」设定值超出允许范围`,
+        );
+        return;
+      }
       onDispatch(tag.id, numeric);
       return;
     }
@@ -174,6 +181,8 @@ export function InlineTagControl({
       <input
         type={tag.dataType === 'number' ? 'number' : 'text'}
         step={tag.dataType === 'number' ? 'any' : undefined}
+        min={tag.dataType === 'number' && tag.min !== null ? tag.min : undefined}
+        max={tag.dataType === 'number' && tag.max !== null ? tag.max : undefined}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         placeholder={placeholder}

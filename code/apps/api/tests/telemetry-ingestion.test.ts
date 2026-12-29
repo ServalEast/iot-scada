@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
+  deviceDetailResponseSchema,
   deviceLatestTelemetryResponseSchema,
+  deviceListResponseSchema,
   gatewayCredentialsResponseSchema,
   gatewayListResponseSchema,
   tagResponseSchema,
@@ -260,6 +262,23 @@ describe('Telemetry ingestion, LWT status & history API (real TimescaleDB + fake
     const gwList = gatewayListResponseSchema.parse(await gwRes.json());
     expect(gwList.gateways[0]?.lastSeenAt).not.toBeNull();
 
+    // Verify Device.lastReportedAt is populated in both list and detail endpoints
+    const devicesRes = await request(
+      `/api/workspaces/${owner.workspace.id}/gateways/${gateway.id}/devices`,
+      { headers: { cookie: owner.cookie } },
+    );
+    expect(devicesRes.status).toBe(200);
+    const devicesBody = deviceListResponseSchema.parse(await devicesRes.json());
+    expect(devicesBody.devices[0]?.lastReportedAt).not.toBeNull();
+
+    const deviceDetailRes = await request(
+      `/api/workspaces/${owner.workspace.id}/gateways/${gateway.id}/devices/${device.id}`,
+      { headers: { cookie: owner.cookie } },
+    );
+    expect(deviceDetailRes.status).toBe(200);
+    const deviceDetailBody = deviceDetailResponseSchema.parse(await deviceDetailRes.json());
+    expect(deviceDetailBody.device.lastReportedAt).toBe(devicesBody.devices[0]?.lastReportedAt);
+
     // Verify unknown Tag was NOT auto-created
     const tags = await db
       .select({ key: schema.tag.key })
@@ -302,7 +321,7 @@ describe('Telemetry ingestion, LWT status & history API (real TimescaleDB + fake
     expect(history.samples[1]?.value).toBe(2.42);
   });
 
-  it('flips Gateway online/offline status from retained LWT status messages', async () => {
+  it('flips Gateway online/offline status from retained LWT status messages without overwriting lastSeenAt', async () => {
     const owner = await signUp('周站长', 'lwt-owner');
     const { gateway } = await createFixture(owner.workspace.id, owner.cookie);
 
@@ -315,9 +334,10 @@ describe('Telemetry ingestion, LWT status & history API (real TimescaleDB + fake
     });
     const onlineGw = gatewayListResponseSchema.parse(await onlineRes.json()).gateways[0]!;
     expect(onlineGw.online).toBe(true);
-    expect(onlineGw.lastSeenAt).not.toBeNull();
+    expect(onlineGw.statusChangedAt).not.toBeNull();
+    expect(onlineGw.lastSeenAt).toBeNull();
 
-    const beforeOfflineUpdate = onlineGw.updatedAt;
+    const beforeOfflineStatus = onlineGw.statusChangedAt!;
     await new Promise((r) => setTimeout(r, 20));
 
     await broker.simulateMessage(gateway.topics.status, JSON.stringify({ online: false }), {
@@ -329,10 +349,11 @@ describe('Telemetry ingestion, LWT status & history API (real TimescaleDB + fake
     });
     const offlineGw = gatewayListResponseSchema.parse(await offlineRes.json()).gateways[0]!;
     expect(offlineGw.online).toBe(false);
-    expect(new Date(offlineGw.updatedAt).getTime()).toBeGreaterThan(
-      new Date(beforeOfflineUpdate).getTime(),
+    expect(offlineGw.statusChangedAt).not.toBeNull();
+    expect(new Date(offlineGw.statusChangedAt!).getTime()).toBeGreaterThan(
+      new Date(beforeOfflineStatus).getTime(),
     );
-    expect(offlineGw.lastSeenAt).toBe(onlineGw.lastSeenAt);
+    expect(offlineGw.lastSeenAt).toBeNull();
 
     // Invalid status payload should be ignored with warning
     await broker.simulateMessage(gateway.topics.status, JSON.stringify({ online: 'yes' }), {

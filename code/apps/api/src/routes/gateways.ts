@@ -17,8 +17,7 @@ import {
   type GatewaySummary,
 } from '@iot-scada/shared';
 import { and, asc, desc, eq } from 'drizzle-orm';
-import { Hono, type Context } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { Hono } from 'hono';
 import { validator } from 'hono/validator';
 import { z } from 'zod';
 import type { Auth } from '../auth';
@@ -37,6 +36,13 @@ import type { Database } from '../db/client';
 import * as schema from '../db/schema';
 import { getMqttPublicEndpoint, type MqttPublicEndpoint } from '../env';
 import { defaultGatewayStatsProvider, loadGatewayDevicesWithStats } from './devices';
+import {
+  createRequireSession,
+  jsonBody,
+  membershipError,
+  resolveMembership,
+  type SessionEnv,
+} from './helpers';
 
 export interface GatewayWorkspaceStats {
   deviceTotal: number;
@@ -61,14 +67,6 @@ export interface GatewayRouteDependencies {
   statsProvider?: GatewayStatsProvider;
 }
 
-type AppSession = NonNullable<Awaited<ReturnType<Auth['api']['getSession']>>>;
-
-type GatewayEnv = {
-  Variables: {
-    session: AppSession;
-  };
-};
-
 interface GatewayRow {
   id: string;
   workspaceId: string;
@@ -80,6 +78,7 @@ interface GatewayRow {
   aclSyncStatus: string;
   isDemo: boolean;
   online: boolean;
+  statusChangedAt: Date | null;
   lastSeenAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -96,6 +95,7 @@ const gatewayPublicColumns = {
   aclSyncStatus: schema.gateway.aclSyncStatus,
   isDemo: schema.gateway.isDemo,
   online: schema.gateway.online,
+  statusChangedAt: schema.gateway.statusChangedAt,
   lastSeenAt: schema.gateway.lastSeenAt,
   createdAt: schema.gateway.createdAt,
   updatedAt: schema.gateway.updatedAt,
@@ -118,60 +118,13 @@ function toGatewaySummary(row: GatewayRow, deviceCount: number): GatewaySummary 
     aclSyncStatus: gatewayAclSyncStatusSchema.parse(row.aclSyncStatus),
     isDemo: row.isDemo,
     online: row.online,
+    statusChangedAt: row.statusChangedAt ? row.statusChangedAt.toISOString() : null,
     lastSeenAt: row.lastSeenAt ? row.lastSeenAt.toISOString() : null,
     deviceCount,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     topics: buildGatewayTopics(row.workspaceId, row.id),
   };
-}
-
-function jsonBody<T extends z.ZodType>(zodSchema: T) {
-  return validator('json', (value, c) => {
-    const parsed = zodSchema.safeParse(value);
-    if (!parsed.success) {
-      return c.json(
-        {
-          error: 'validation_error',
-          message: parsed.error.issues[0]?.message ?? '输入内容无效，请检查后重试',
-        },
-        400,
-      );
-    }
-    return parsed.data as z.infer<T>;
-  });
-}
-
-async function resolveMembership(
-  db: Database,
-  workspaceId: string,
-  userId: string,
-): Promise<{ kind: 'ok'; role: string } | { kind: 'workspace_not_found' } | { kind: 'forbidden' }> {
-  const [ws] = await db
-    .select({ id: schema.workspace.id })
-    .from(schema.workspace)
-    .where(eq(schema.workspace.id, workspaceId))
-    .limit(1);
-  if (!ws) {
-    return { kind: 'workspace_not_found' };
-  }
-
-  const [membership] = await db
-    .select({ role: schema.member.role })
-    .from(schema.member)
-    .where(and(eq(schema.member.workspaceId, workspaceId), eq(schema.member.userId, userId)))
-    .limit(1);
-  if (!membership) {
-    return { kind: 'forbidden' };
-  }
-
-  return { kind: 'ok', role: membership.role };
-}
-
-function membershipError(c: Context, kind: 'workspace_not_found' | 'forbidden') {
-  return kind === 'workspace_not_found'
-    ? c.json({ error: 'workspace_not_found', message: 'Workspace 不存在或已被删除' }, 404)
-    : c.json({ error: 'forbidden', message: '无权访问此 Workspace' }, 403);
 }
 
 function canManageGateways(role: string): boolean {
@@ -186,17 +139,9 @@ export function createGatewayRoutes({
   statsProvider = defaultGatewayStatsProvider,
 }: GatewayRouteDependencies) {
   const endpoint = () => mqttEndpoint ?? getMqttPublicEndpoint();
+  const requireSession = createRequireSession(auth);
 
-  const requireSession = createMiddleware<GatewayEnv>(async (c, next) => {
-    const session = await auth.api.getSession({ headers: c.req.raw.headers });
-    if (!session) {
-      return c.json({ error: 'unauthorized', message: '登录状态已失效，请重新登录' }, 401);
-    }
-    c.set('session', session);
-    await next();
-  });
-
-  return new Hono<GatewayEnv>()
+  return new Hono<SessionEnv>()
     .use('*', requireSession)
     .get(
       '/workspaces/:workspaceId/gateways',
@@ -544,7 +489,14 @@ export function createGatewayRoutes({
         return c.json({ error: 'gateway_not_found', message: 'Gateway 不存在或已被删除' }, 404);
       }
 
-      if (broker && broker.isConnected()) {
+      if (broker && !broker.isConnected()) {
+        return c.json(
+          { error: 'broker_unavailable', message: 'MQTT Broker 当前未连接，请稍后重试' },
+          503,
+        );
+      }
+
+      if (broker) {
         try {
           await deleteGatewayFromBroker(broker, {
             workspaceId,

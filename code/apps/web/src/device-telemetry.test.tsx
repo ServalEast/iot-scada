@@ -24,6 +24,7 @@ function makeFixture() {
     aclSyncStatus: 'synced',
     isDemo: true,
     online: true,
+    statusChangedAt: new Date(now.getTime() - 60_000).toISOString(),
     lastSeenAt: new Date(now.getTime() - 2_000).toISOString(),
     deviceCount: 1,
     createdAt: nowIso,
@@ -208,5 +209,29 @@ describe('Device Detail live monitoring & history panel', () => {
     const updatedMatches = await screen.findAllByText('3.45');
     expect(updatedMatches.length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('网关离线')).toBeInTheDocument();
+  });
+
+  it('displays truncation hint when more than 20 history samples are returned', async () => {
+    const { gateway, device, doTag, makeHistory, now } = makeFixture();
+    const samples = Array.from({ length: 25 }, (_, i) => ({
+      ts: new Date(now.getTime() - i * 10_000).toISOString(),
+      value: 2 + i * 0.01,
+      quality: 'good' as const,
+    }));
+
+    renderApp({
+      signedIn: true,
+      route: `/gateways/${gateway.id}/devices/${device.id}`,
+      gateways: [gateway],
+      devices: [device],
+      tags: [doTag],
+      telemetryHistory: {
+        [doTag.id]: {
+          '1h': makeHistory(doTag, '1h', { count: 25, min: 2, avg: 2.12, max: 2.24 }, samples),
+        },
+      },
+    });
+
+    expect(await screen.findByText('仅显示最近 20 条')).toBeInTheDocument();
   });
 });

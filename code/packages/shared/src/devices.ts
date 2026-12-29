@@ -194,10 +194,7 @@ export function buildSampleTelemetryPayload(
   if (tags.length === 0) {
     return {
       ts,
-      values: {
-        inlet_flow: 124.6,
-        do_level: 2.42,
-      },
+      values: {},
     };
   }
 

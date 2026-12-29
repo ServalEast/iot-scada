@@ -679,7 +679,12 @@ export function DeviceDetailPage() {
                       ) : null}
 
                       <div>
-                        <h3 className="mb-2 text-xs font-semibold text-ink">最近采样记录</h3>
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <h3 className="text-xs font-semibold text-ink">最近采样记录</h3>
+                          {(history?.samples.length ?? 0) > 20 ? (
+                            <span className="text-[11px] text-ink-muted">仅显示最近 20 条</span>
+                          ) : null}
+                        </div>
                         {(history?.samples.length ?? 0) === 0 ? (
                           <div className="rounded-lg border border-line bg-canvas px-4 py-6 text-center text-xs text-ink-muted">
                             暂无采样记录

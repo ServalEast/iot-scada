@@ -77,6 +77,7 @@ export const gatewaySummarySchema = z.object({
   aclSyncStatus: gatewayAclSyncStatusSchema,
   isDemo: z.boolean(),
   online: z.boolean(),
+  statusChangedAt: z.string().nullable(),
   lastSeenAt: z.string().nullable(),
   deviceCount: z.number().int().nonnegative(),
   createdAt: z.string().min(1),

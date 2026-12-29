@@ -68,10 +68,10 @@ const ACL_STATUS_META: Record<GatewayAclSyncStatus, { label: string; className: 
 };
 
 function formatStatusChange(gateway: GatewaySummary): string {
-  if (!gateway.lastSeenAt) {
+  if (!gateway.statusChangedAt) {
     return '暂无状态记录';
   }
-  const date = new Date(gateway.lastSeenAt);
+  const date = new Date(gateway.statusChangedAt);
   const formatted = `${formatDateTime(date)}:${String(date.getSeconds()).padStart(2, '0')}`;
   return gateway.online ? `上线于 ${formatted}` : `离线于 ${formatted}`;
 }

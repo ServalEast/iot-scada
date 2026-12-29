@@ -20,6 +20,7 @@ function makeGateway(
     aclSyncStatus: overrides.aclSyncStatus ?? 'synced',
     isDemo: overrides.isDemo ?? false,
     online: overrides.online ?? false,
+    statusChangedAt: overrides.statusChangedAt ?? null,
     lastSeenAt: overrides.lastSeenAt ?? null,
     deviceCount: overrides.deviceCount ?? 0,
     createdAt: overrides.createdAt ?? now,

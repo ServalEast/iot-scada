@@ -386,6 +386,19 @@ describe('Gateways REST API (real PostgreSQL + fake broker)', () => {
         })
       ).status,
     ).toBe(503);
+    expect(
+      (
+        await request(`/api/workspaces/${owner.workspace.id}/gateways/${gw.id}`, {
+          method: 'DELETE',
+          headers: jsonHeaders(owner.cookie),
+        })
+      ).status,
+    ).toBe(503);
+    const [stillExists] = await db
+      .select({ id: schema.gateway.id })
+      .from(schema.gateway)
+      .where(eq(schema.gateway.id, gw.id));
+    expect(stillExists?.id).toBe(gw.id);
 
     // Broker reconnects -> reconciliation marks non-demo gateway as needs_rotation.
     await broker.simulateConnect();

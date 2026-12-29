@@ -154,11 +154,7 @@ export function registerTelemetryIngestion({
     const ts = now();
     await db
       .update(schema.gateway)
-      .set(
-        parsed.data.online
-          ? { online: true, lastSeenAt: ts, updatedAt: ts }
-          : { online: false, updatedAt: ts },
-      )
+      .set({ online: parsed.data.online, statusChangedAt: ts, updatedAt: ts })
       .where(and(eq(schema.gateway.id, gatewayId), eq(schema.gateway.workspaceId, workspaceId)));
   };
 

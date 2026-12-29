@@ -27,6 +27,7 @@ function makeGateway(
     aclSyncStatus: overrides.aclSyncStatus ?? 'synced',
     isDemo: overrides.isDemo ?? true,
     online: overrides.online ?? true,
+    statusChangedAt: overrides.statusChangedAt ?? new Date(Date.now() - 60_000).toISOString(),
     lastSeenAt: overrides.lastSeenAt ?? new Date(Date.now() - 2_000).toISOString(),
     deviceCount: overrides.deviceCount ?? 1,
     createdAt: overrides.createdAt ?? now,
@@ -262,6 +263,30 @@ describe('Gateway Detail & Device Tag Registry', () => {
       expect(screen.queryByText('鼓风机频率设定')).not.toBeInTheDocument();
     });
     expect(screen.getByText('暂无 Tag')).toBeInTheDocument();
+  });
+
+  it('renders LWT status timestamp from statusChangedAt instead of lastSeenAt', async () => {
+    const statusAt = new Date('2026-12-29T03:04:05.000Z');
+    const lastSeenAt = new Date('2026-12-29T09:10:11.000Z');
+    const gw = makeGateway({
+      id: 'gw-lwt',
+      name: '状态时间戳网关',
+      online: true,
+      statusChangedAt: statusAt.toISOString(),
+      lastSeenAt: lastSeenAt.toISOString(),
+    });
+
+    renderApp({
+      signedIn: true,
+      route: `/gateways/${gw.id}`,
+      gateways: [gw],
+    });
+
+    const lwtLabel = await screen.findByText('最近状态变更 (LWT)');
+    const lwtRow = lwtLabel.closest('div')!;
+    expect(lwtRow).toHaveTextContent(`上线于`);
+    expect(lwtRow).toHaveTextContent(`:${String(statusAt.getSeconds()).padStart(2, '0')}`);
+    expect(lwtRow).not.toHaveTextContent(`:${String(lastSeenAt.getSeconds()).padStart(2, '0')}`);
   });
 
   it('hides mutation actions for Viewer role while keeping read navigation visible', async () => {

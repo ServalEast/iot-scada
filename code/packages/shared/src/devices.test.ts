@@ -167,14 +167,11 @@ describe('tag validation schemas', () => {
 });
 
 describe('buildSampleTelemetryPayload', () => {
-  it('generates a default example payload when no tags are registered', () => {
+  it('generates an empty values object when no tags are registered', () => {
     const payload = buildSampleTelemetryPayload([], new Date('2026-12-29T06:28:12.000Z'));
     expect(payload).toEqual({
       ts: '2026-12-29T06:28:12.000Z',
-      values: {
-        inlet_flow: 124.6,
-        do_level: 2.42,
-      },
+      values: {},
     });
   });
 
@@ -214,6 +211,7 @@ describe('gatewayDetailResponseSchema', () => {
         aclSyncStatus: 'synced',
         isDemo: true,
         online: true,
+        statusChangedAt: '2026-12-29T06:20:00.000Z',
         lastSeenAt: '2026-12-29T06:28:12.000Z',
         deviceCount: 1,
         createdAt: '2026-12-29T06:00:00.000Z',

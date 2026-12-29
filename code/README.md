@@ -7,7 +7,7 @@ Application workspace for iot-scada. All application source, package manifests, 
 ## Packages
 
 - `apps/web` — React + Vite + Tailwind CSS + shadcn/ui SPA.
-- `apps/api` — Hono Node.js API with Drizzle ORM, PostgreSQL, and Zod validation.
+- `apps/api` — Hono Node.js API with Drizzle ORM, TimescaleDB, Mosquitto MQTT integration, and Zod validation.
 - `packages/shared` — Shared Zod schemas and TypeScript types.
 
 ## Prerequisites
@@ -44,7 +44,7 @@ pnpm smoke:m2
 - API health check: http://localhost:3000/api/health (proxied at `/api` by Vite in development)
 - Auth endpoints: `/api/auth/*` (Better Auth email/password + organization plugin); `GET /api/me` returns the signed-in User and active Workspace, or `401` when unauthenticated.
 
-`.env.example` includes `BETTER_AUTH_URL` (API base URL used for cookies and trusted origins), `BETTER_AUTH_SECRET`, and Mosquitto Dynamic Security settings (`MQTT_URL`, `MOSQUITTO_DYNSEC_ADMIN_USER`, `MOSQUITTO_DYNSEC_PASSWORD`). The example secrets are for local development only; set strong secrets in any shared, staging, or production environment (required when `NODE_ENV=production`).
+`.env.example` includes `BETTER_AUTH_URL` (API base URL used for cookies and trusted origins), `BETTER_AUTH_SECRET`, and Mosquitto Dynamic Security / MQTT settings (`MQTT_URL`, `MQTT_PUBLIC_HOST`, `MQTT_PUBLIC_PORT`, `MOSQUITTO_DYNSEC_ADMIN_USER`, `MOSQUITTO_DYNSEC_PASSWORD`, `DEMO_GATEWAY_PASSWORD`). The example secrets are for local development only; set strong secrets in any shared, staging, or production environment (required when `NODE_ENV=production`).
 
 ## Infrastructure images & upgrading existing PostgreSQL volumes
 
@@ -84,8 +84,8 @@ Run from `code/`:
 | `pnpm lint`                         | ESLint check                                                        |
 | `pnpm format` / `pnpm format:check` | Write / verify Prettier formatting                                  |
 | `pnpm typecheck`                    | Strict TypeScript check for all packages                            |
-| `pnpm test`                         | Run shared, API (real PostgreSQL), and web tests                    |
-| `pnpm db:up` / `pnpm db:down`       | Start / stop local PostgreSQL                                       |
+| `pnpm test`                         | Run shared, API (real TimescaleDB), and web tests                   |
+| `pnpm db:up` / `pnpm db:down`       | Start / stop local TimescaleDB (PostgreSQL)                         |
 | `pnpm db:generate`                  | Generate Drizzle migrations from schema changes                     |
 | `pnpm db:migrate`                   | Apply Drizzle migrations to the database                            |
 | `pnpm db:seed`                      | Idempotently seed demo Workspace, Users, Gateway, Devices, and Tags |

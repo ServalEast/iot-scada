@@ -419,7 +419,7 @@ export function GatewaysPage() {
         )}
 
         <div className="border-t border-line px-5 py-3 text-xs text-ink-muted">
-          共 {gateways.length} 条 Gateway · 第 1 / 1 页
+          共 {gateways.length} 条 Gateway
         </div>
       </section>
 

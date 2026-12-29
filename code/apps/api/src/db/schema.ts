@@ -152,6 +152,7 @@ export const gateway = pgTable(
     aclSyncStatus: text('acl_sync_status').notNull().default('pending'),
     isDemo: boolean('is_demo').notNull().default(false),
     online: boolean('online').notNull().default(false),
+    statusChangedAt: timestamp('status_changed_at', { withTimezone: true }),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

@@ -745,6 +745,7 @@ export function installApiStub(options: ApiStubOptions = {}) {
         aclSyncStatus: 'synced',
         isDemo: false,
         online: false,
+        statusChangedAt: null,
         lastSeenAt: null,
         deviceCount: 0,
         createdAt: now,

@@ -16,6 +16,7 @@
 *.p12
 
 # Dependencies & build artifacts
+.pnpm-store/
 node_modules/
 dist/
 build/

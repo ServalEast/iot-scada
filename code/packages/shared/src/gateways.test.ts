@@ -73,6 +73,7 @@ describe('gateway validation schemas', () => {
       aclSyncStatus: 'synced' as const,
       isDemo: true,
       online: true,
+      statusChangedAt: '2026-12-29T11:55:00.000Z',
       lastSeenAt: '2026-12-29T12:00:00.000Z',
       deviceCount: 3,
       createdAt: '2026-12-29T11:00:00.000Z',

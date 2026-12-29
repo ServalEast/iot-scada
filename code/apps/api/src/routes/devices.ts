@@ -21,27 +21,23 @@ import {
   type TagSummary,
 } from '@iot-scada/shared';
 import { and, asc, count, eq, sql } from 'drizzle-orm';
-import { Hono, type Context } from 'hono';
-import { createMiddleware } from 'hono/factory';
-import { validator } from 'hono/validator';
-import { z } from 'zod';
+import { Hono } from 'hono';
 import type { Auth } from '../auth';
 import type { Database } from '../db/client';
 import * as schema from '../db/schema';
 import type { GatewayWorkspaceStats } from './gateways';
+import {
+  createRequireSession,
+  jsonBody,
+  membershipError,
+  resolveMembership,
+  type SessionEnv,
+} from './helpers';
 
 export interface DeviceRouteDependencies {
   db: Database;
   auth: Auth;
 }
-
-type AppSession = NonNullable<Awaited<ReturnType<Auth['api']['getSession']>>>;
-
-type DeviceEnv = {
-  Variables: {
-    session: AppSession;
-  };
-};
 
 interface DeviceRow {
   id: string;
@@ -170,12 +166,19 @@ export async function defaultGatewayStatsProvider(
   };
 }
 
+function toNullableDate(value: Date | string | null | undefined): Date | null {
+  if (!value) {
+    return null;
+  }
+  return value instanceof Date ? value : new Date(value);
+}
+
 export async function loadGatewayDevicesWithStats(
   db: Database,
   workspaceId: string,
   gatewayId: string,
 ): Promise<DeviceSummary[]> {
-  const [devices, tagCounts] = await Promise.all([
+  const [devices, tagCounts, lastReportRows] = await Promise.all([
     db
       .select(devicePublicColumns)
       .from(schema.device)
@@ -192,6 +195,20 @@ export async function loadGatewayDevicesWithStats(
       .from(schema.tag)
       .where(and(eq(schema.tag.workspaceId, workspaceId), eq(schema.tag.gatewayId, gatewayId)))
       .groupBy(schema.tag.deviceId),
+    db
+      .select({
+        deviceId: schema.tag.deviceId,
+        lastReportedAt: sql<Date | string | null>`max(${schema.telemetry.ts})`,
+      })
+      .from(schema.telemetry)
+      .innerJoin(schema.tag, eq(schema.telemetry.tagId, schema.tag.id))
+      .where(
+        and(
+          eq(schema.telemetry.workspaceId, workspaceId),
+          eq(schema.telemetry.gatewayId, gatewayId),
+        ),
+      )
+      .groupBy(schema.tag.deviceId),
   ]);
 
   const statsMap = new Map<string, { tagCount: number; writableTagCount: number }>();
@@ -202,9 +219,19 @@ export async function loadGatewayDevicesWithStats(
     });
   }
 
+  const lastReportedMap = new Map<string, Date | null>();
+  for (const row of lastReportRows) {
+    lastReportedMap.set(row.deviceId, toNullableDate(row.lastReportedAt));
+  }
+
   return devices.map((row) => {
     const stats = statsMap.get(row.id) ?? { tagCount: 0, writableTagCount: 0 };
-    return toDeviceSummary(row, stats.tagCount, stats.writableTagCount);
+    return toDeviceSummary(
+      row,
+      stats.tagCount,
+      stats.writableTagCount,
+      lastReportedMap.get(row.id) ?? null,
+    );
   });
 }
 
@@ -220,54 +247,6 @@ function isUniqueViolation(error: unknown): boolean {
   return (
     typeof cause === 'object' && cause !== null && (cause as { code?: unknown }).code === '23505'
   );
-}
-
-function jsonBody<T extends z.ZodType>(zodSchema: T) {
-  return validator('json', (value, c) => {
-    const parsed = zodSchema.safeParse(value);
-    if (!parsed.success) {
-      return c.json(
-        {
-          error: 'validation_error',
-          message: parsed.error.issues[0]?.message ?? '输入内容无效，请检查后重试',
-        },
-        400,
-      );
-    }
-    return parsed.data as z.infer<T>;
-  });
-}
-
-async function resolveMembership(
-  db: Database,
-  workspaceId: string,
-  userId: string,
-): Promise<{ kind: 'ok'; role: string } | { kind: 'workspace_not_found' } | { kind: 'forbidden' }> {
-  const [ws] = await db
-    .select({ id: schema.workspace.id })
-    .from(schema.workspace)
-    .where(eq(schema.workspace.id, workspaceId))
-    .limit(1);
-  if (!ws) {
-    return { kind: 'workspace_not_found' };
-  }
-
-  const [membership] = await db
-    .select({ role: schema.member.role })
-    .from(schema.member)
-    .where(and(eq(schema.member.workspaceId, workspaceId), eq(schema.member.userId, userId)))
-    .limit(1);
-  if (!membership) {
-    return { kind: 'forbidden' };
-  }
-
-  return { kind: 'ok', role: membership.role };
-}
-
-function membershipError(c: Context, kind: 'workspace_not_found' | 'forbidden') {
-  return kind === 'workspace_not_found'
-    ? c.json({ error: 'workspace_not_found', message: 'Workspace 不存在或已被删除' }, 404)
-    : c.json({ error: 'forbidden', message: '无权访问此 Workspace' }, 403);
 }
 
 function canManageResources(role: string): boolean {
@@ -286,6 +265,7 @@ function toGatewaySummaryFromRow(
     aclSyncStatus: string;
     isDemo: boolean;
     online: boolean;
+    statusChangedAt: Date | null;
     lastSeenAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
@@ -303,6 +283,7 @@ function toGatewaySummaryFromRow(
     aclSyncStatus: gatewayAclSyncStatusSchema.parse(row.aclSyncStatus),
     isDemo: row.isDemo,
     online: row.online,
+    statusChangedAt: row.statusChangedAt ? row.statusChangedAt.toISOString() : null,
     lastSeenAt: row.lastSeenAt ? row.lastSeenAt.toISOString() : null,
     deviceCount,
     createdAt: row.createdAt.toISOString(),
@@ -312,14 +293,7 @@ function toGatewaySummaryFromRow(
 }
 
 export function createDeviceRoutes({ db, auth }: DeviceRouteDependencies) {
-  const requireSession = createMiddleware<DeviceEnv>(async (c, next) => {
-    const session = await auth.api.getSession({ headers: c.req.raw.headers });
-    if (!session) {
-      return c.json({ error: 'unauthorized', message: '登录状态已失效，请重新登录' }, 401);
-    }
-    c.set('session', session);
-    await next();
-  });
+  const requireSession = createRequireSession(auth);
 
   async function findGateway(workspaceId: string, gatewayId: string) {
     const [gw] = await db
@@ -334,6 +308,7 @@ export function createDeviceRoutes({ db, auth }: DeviceRouteDependencies) {
         aclSyncStatus: schema.gateway.aclSyncStatus,
         isDemo: schema.gateway.isDemo,
         online: schema.gateway.online,
+        statusChangedAt: schema.gateway.statusChangedAt,
         lastSeenAt: schema.gateway.lastSeenAt,
         createdAt: schema.gateway.createdAt,
         updatedAt: schema.gateway.updatedAt,
@@ -359,7 +334,7 @@ export function createDeviceRoutes({ db, auth }: DeviceRouteDependencies) {
     return dev ?? null;
   }
 
-  return new Hono<DeviceEnv>()
+  return new Hono<SessionEnv>()
     .use('*', requireSession)
     .get('/workspaces/:workspaceId/gateways/:gatewayId/devices', async (c) => {
       const session = c.get('session');
@@ -451,7 +426,7 @@ export function createDeviceRoutes({ db, auth }: DeviceRouteDependencies) {
         return c.json({ error: 'device_not_found', message: 'Device 不存在或已被删除' }, 404);
       }
 
-      const [tags, deviceCountRows] = await Promise.all([
+      const [tags, deviceCountRows, lastReportRows] = await Promise.all([
         db
           .select(tagPublicColumns)
           .from(schema.tag)
@@ -469,13 +444,31 @@ export function createDeviceRoutes({ db, auth }: DeviceRouteDependencies) {
           .where(
             and(eq(schema.device.workspaceId, workspaceId), eq(schema.device.gatewayId, gatewayId)),
           ),
+        db
+          .select({
+            lastReportedAt: sql<Date | string | null>`max(${schema.telemetry.ts})`,
+          })
+          .from(schema.telemetry)
+          .innerJoin(schema.tag, eq(schema.telemetry.tagId, schema.tag.id))
+          .where(
+            and(
+              eq(schema.telemetry.workspaceId, workspaceId),
+              eq(schema.telemetry.gatewayId, gatewayId),
+              eq(schema.tag.deviceId, deviceId),
+            ),
+          ),
       ]);
 
       const tagSummaries = tags.map(toTagSummary);
       const writableTagCount = tagSummaries.filter((t) => t.accessMode === 'rw').length;
       const body: DeviceDetailResponse = {
         gateway: toGatewaySummaryFromRow(gw, Number(deviceCountRows[0]?.deviceCount ?? 0)),
-        device: toDeviceSummary(dev, tagSummaries.length, writableTagCount),
+        device: toDeviceSummary(
+          dev,
+          tagSummaries.length,
+          writableTagCount,
+          toNullableDate(lastReportRows[0]?.lastReportedAt),
+        ),
         tags: tagSummaries,
       };
       return c.json(body, 200);
