@@ -1,15 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   telemetryRanges,
+  type CommandValue,
   type CreateTagInput,
   type LatestTagValue,
   type TagSummary,
   type TelemetryRange,
   type TelemetryValue,
 } from '@iot-scada/shared';
-import { Pencil, Plus, RefreshCw, Tag, Trash2, TrendingUp } from 'lucide-react';
+import { Pencil, Plus, RefreshCw, Tag, Trash2, TrendingUp, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { InlineTagControl, RecentCommandsCard } from '@/components/device-command-controls';
 import { DeleteTagDialog, TagFormModal } from '@/components/tag-dialogs';
 import { TelemetrySparkline } from '@/components/telemetry-sparkline';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +21,10 @@ import { fetchMe, meQueryKey } from '@/lib/api';
 import {
   createTag,
   deleteTag,
+  deviceCommandsQueryKey,
   deviceDetailQueryKey,
+  dispatchDeviceCommand,
+  fetchDeviceCommands,
   fetchDeviceDetail,
   fetchDeviceLatestTelemetry,
   fetchTagTelemetryHistory,
@@ -106,6 +111,7 @@ export function DeviceDetailPage() {
   const [deletingTag, setDeletingTag] = useState<TagSummary | null>(null);
   const [selectedTagId, setSelectedTagId] = useState<string>('');
   const [range, setRange] = useState<TelemetryRange>('1h');
+  const [commandError, setCommandError] = useState<string | null>(null);
 
   const meQuery = useQuery({
     queryKey: meQueryKey,
@@ -127,6 +133,13 @@ export function DeviceDetailPage() {
   const latestQuery = useQuery({
     queryKey: latestTelemetryQueryKey(workspaceId, gatewayId, deviceId),
     queryFn: () => fetchDeviceLatestTelemetry(workspaceId, gatewayId, deviceId),
+    enabled,
+    refetchInterval: POLL_INTERVAL_MS,
+  });
+
+  const commandsQuery = useQuery({
+    queryKey: deviceCommandsQueryKey(workspaceId, gatewayId, deviceId),
+    queryFn: () => fetchDeviceCommands(workspaceId, gatewayId, deviceId),
     enabled,
     refetchInterval: POLL_INTERVAL_MS,
   });
@@ -184,10 +197,30 @@ export function DeviceDetailPage() {
   const handleManualRefresh = () => {
     void detailQuery.refetch();
     void latestQuery.refetch();
+    void commandsQuery.refetch();
     if (activeTagId) {
       void historyQuery.refetch();
     }
   };
+
+  const dispatchCommandMutation = useMutation({
+    mutationFn: ({ tagId, value }: { tagId: string; value: CommandValue }) =>
+      dispatchDeviceCommand(workspaceId, gatewayId, deviceId, { tagId, value }),
+    onMutate: () => {
+      setCommandError(null);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: deviceCommandsQueryKey(workspaceId, gatewayId, deviceId),
+      });
+    },
+    onError: (error) => {
+      setCommandError(error.message);
+      void queryClient.invalidateQueries({
+        queryKey: deviceCommandsQueryKey(workspaceId, gatewayId, deviceId),
+      });
+    },
+  });
 
   const createTagMutation = useMutation({
     mutationFn: (input: CreateTagInput) => createTag(workspaceId, gatewayId, deviceId, input),
@@ -219,7 +252,11 @@ export function DeviceDetailPage() {
 
   const selectedLatest = selectedTag ? latestByTagId.get(selectedTag.id) : undefined;
   const history = historyQuery.data;
-  const isRefreshing = detailQuery.isFetching || latestQuery.isFetching || historyQuery.isFetching;
+  const isRefreshing =
+    detailQuery.isFetching ||
+    latestQuery.isFetching ||
+    commandsQuery.isFetching ||
+    historyQuery.isFetching;
 
   return (
     <div className="space-y-5">
@@ -322,176 +359,223 @@ export function DeviceDetailPage() {
             </header>
 
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-              <section className="overflow-hidden rounded-xl border border-line bg-surface self-start">
-                <div className="flex items-center justify-between gap-3 px-5 py-4">
-                  <div className="flex items-center gap-1.5">
-                    <h2 className="text-sm font-semibold text-ink">
-                      Tag 点位实时监控 ({tags.length})
-                    </h2>
-                    <InfoTooltip
-                      label="Tag 实时监控说明"
-                      content="仅已注册的 Tag Key 且值类型匹配的遥测上报会被入库；选中任意 Tag 可在右侧查看 TimescaleDB 历史趋势与采样记录。"
-                    />
-                  </div>
-                </div>
-
-                {tags.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center border-t border-line px-5 py-14 text-center">
-                    <div className="flex size-12 items-center justify-center rounded-xl bg-subtle text-ink-muted">
-                      <Tag aria-hidden="true" className="size-6" />
+              <div className="min-w-0 space-y-5">
+                <section className="overflow-hidden rounded-xl border border-line bg-surface">
+                  <div className="flex items-center justify-between gap-3 px-5 py-4">
+                    <div className="flex items-center gap-1.5">
+                      <h2 className="text-sm font-semibold text-ink">
+                        Tag 点位实时监控 ({tags.length})
+                      </h2>
+                      <InfoTooltip
+                        label="Tag 实时监控说明"
+                        content="仅已注册的 Tag Key 且值类型匹配的遥测上报会被入库；选中任意 Tag 可在右侧查看 TimescaleDB 历史趋势与采样记录。"
+                      />
                     </div>
-                    <p className="mt-3 text-sm font-medium text-ink">暂无 Tag</p>
-                    <p className="mt-1 text-xs text-ink-secondary">
-                      注册 Tag 后，遥测白名单校验与历史监控将自动生效。
-                    </p>
-                    {canManage ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        className="mt-4 gap-1.5"
-                        onClick={() => {
-                          createTagMutation.reset();
-                          setCreateTagOpen(true);
-                        }}
-                      >
-                        <Plus aria-hidden="true" className="size-4" />
-                        新建 Tag
-                      </Button>
-                    ) : null}
                   </div>
-                ) : (
-                  <div className="overflow-x-auto border-t border-line">
-                    <table
-                      aria-label="Tag 点位实时监控列表"
-                      className="w-full min-w-[600px] border-collapse text-left text-xs"
+
+                  {commandError ? (
+                    <div
+                      role="alert"
+                      className="flex items-center justify-between gap-3 border-t border-danger/20 bg-danger-soft px-5 py-2.5 text-xs text-danger-soft-foreground"
                     >
-                      <thead>
-                        <tr className="border-b border-line bg-subtle/60 text-ink-secondary">
-                          <th className="px-5 py-2.5 font-medium">点位名称 / Key</th>
-                          <th className="px-3 py-2.5 font-medium">类型 / 权限</th>
-                          <th className="px-3 py-2.5 font-medium">当前实时值</th>
-                          <th className="px-3 py-2.5 font-medium">历史</th>
-                          {canManage ? (
-                            <th className="px-4 py-2.5 text-right font-medium">编辑</th>
-                          ) : null}
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-line">
-                        {tags.map((tag) => {
-                          const live = latestByTagId.get(tag.id);
-                          const isSelected = tag.id === activeTagId;
-                          const liveValue = live?.value ?? null;
-                          return (
-                            <tr
-                              key={tag.id}
-                              data-selected={isSelected ? 'true' : 'false'}
-                              className={cn(
-                                'transition-colors',
-                                isSelected
-                                  ? 'bg-brand-soft/30 shadow-[inset_3px_0_0_var(--token-brand-primary)]'
-                                  : 'hover:bg-subtle/40',
-                              )}
-                            >
-                              <td className="px-5 py-3.5">
-                                <p className="text-[13px] font-medium text-ink">{tag.name}</p>
-                                <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
-                                  {tag.key}
-                                </p>
-                              </td>
-                              <td className="px-3 py-3.5">
-                                <div className="flex items-center gap-1.5">
-                                  <Badge
-                                    variant="outline"
-                                    className="h-5 px-2 font-mono text-[10px]"
-                                  >
-                                    {tag.dataType}
-                                  </Badge>
-                                  <span
+                      <span>{commandError}</span>
+                      <button
+                        type="button"
+                        aria-label="关闭指令错误提示"
+                        onClick={() => setCommandError(null)}
+                        className="rounded p-0.5 hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <X aria-hidden="true" className="size-3.5" />
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {tags.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center border-t border-line px-5 py-14 text-center">
+                      <div className="flex size-12 items-center justify-center rounded-xl bg-subtle text-ink-muted">
+                        <Tag aria-hidden="true" className="size-6" />
+                      </div>
+                      <p className="mt-3 text-sm font-medium text-ink">暂无 Tag</p>
+                      <p className="mt-1 text-xs text-ink-secondary">
+                        注册 Tag 后，遥测白名单校验与历史监控将自动生效。
+                      </p>
+                      {canManage ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="mt-4 gap-1.5"
+                          onClick={() => {
+                            createTagMutation.reset();
+                            setCreateTagOpen(true);
+                          }}
+                        >
+                          <Plus aria-hidden="true" className="size-4" />
+                          新建 Tag
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto border-t border-line">
+                      <table
+                        aria-label="Tag 点位实时监控列表"
+                        className="w-full min-w-[640px] border-collapse text-left text-xs"
+                      >
+                        <thead>
+                          <tr className="border-b border-line bg-subtle/60 text-ink-secondary">
+                            <th className="px-5 py-2.5 font-medium">点位名称 / Key</th>
+                            <th className="px-3 py-2.5 font-medium">类型 / 权限</th>
+                            <th className="px-3 py-2.5 font-medium">当前实时值</th>
+                            <th className="px-3 py-2.5 font-medium">
+                              {canManage ? '行内控制 / 历史' : '历史'}
+                            </th>
+                            {canManage ? (
+                              <th className="px-4 py-2.5 text-right font-medium">编辑</th>
+                            ) : null}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line">
+                          {tags.map((tag) => {
+                            const live = latestByTagId.get(tag.id);
+                            const isSelected = tag.id === activeTagId;
+                            const liveValue = live?.value ?? null;
+                            const showInlineControl = canManage && tag.accessMode === 'rw';
+                            const isTagDispatching =
+                              dispatchCommandMutation.isPending &&
+                              dispatchCommandMutation.variables?.tagId === tag.id;
+                            return (
+                              <tr
+                                key={tag.id}
+                                data-selected={isSelected ? 'true' : 'false'}
+                                className={cn(
+                                  'transition-colors',
+                                  isSelected
+                                    ? 'bg-brand-soft/30 shadow-[inset_3px_0_0_var(--token-brand-primary)]'
+                                    : 'hover:bg-subtle/40',
+                                )}
+                              >
+                                <td className="px-5 py-3.5">
+                                  <p className="text-[13px] font-medium text-ink">{tag.name}</p>
+                                  <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
+                                    {tag.key}
+                                  </p>
+                                </td>
+                                <td className="px-3 py-3.5">
+                                  <div className="flex items-center gap-1.5">
+                                    <Badge
+                                      variant="outline"
+                                      className="h-5 px-2 font-mono text-[10px]"
+                                    >
+                                      {tag.dataType}
+                                    </Badge>
+                                    <span
+                                      className={cn(
+                                        'inline-flex h-5 items-center rounded-full px-2 font-mono text-[10px] font-medium',
+                                        tag.accessMode === 'rw'
+                                          ? 'bg-brand-soft text-brand-soft-foreground'
+                                          : 'bg-subtle text-ink-secondary',
+                                      )}
+                                    >
+                                      {tag.accessMode}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td className="px-3 py-3.5">
+                                  <p
                                     className={cn(
-                                      'inline-flex h-5 items-center rounded-full px-2 font-mono text-[10px] font-medium',
-                                      tag.accessMode === 'rw'
-                                        ? 'bg-brand-soft text-brand-soft-foreground'
-                                        : 'bg-subtle text-ink-secondary',
+                                      'text-[13px] font-semibold tabular-nums',
+                                      tag.dataType === 'boolean' && liveValue === true
+                                        ? 'text-success'
+                                        : liveValue === null
+                                          ? 'text-ink-muted'
+                                          : 'text-ink',
                                     )}
                                   >
-                                    {tag.accessMode}
-                                  </span>
-                                </div>
-                              </td>
-                              <td className="px-3 py-3.5">
-                                <p
-                                  className={cn(
-                                    'text-[13px] font-semibold tabular-nums',
-                                    tag.dataType === 'boolean' && liveValue === true
-                                      ? 'text-success'
-                                      : liveValue === null
-                                        ? 'text-ink-muted'
-                                        : 'text-ink',
-                                  )}
-                                >
-                                  {formatTagValueText(liveValue, tag.dataType)}
-                                  {liveValue !== null && tag.unit ? (
-                                    <span className="ml-1 text-[11px] font-normal text-ink-secondary">
-                                      {tag.unit}
-                                    </span>
-                                  ) : null}
-                                </p>
-                                <p className="mt-0.5 text-[11px] text-ink-muted">
-                                  {formatRelativeTime(live?.ts ?? null)}
-                                </p>
-                              </td>
-                              <td className="px-3 py-3.5">
-                                <button
-                                  type="button"
-                                  aria-pressed={isSelected}
-                                  onClick={() => setSelectedTagId(tag.id)}
-                                  className={cn(
-                                    'inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                                    isSelected
-                                      ? 'bg-brand-soft text-brand-soft-foreground'
-                                      : 'border border-line bg-surface text-ink-secondary hover:bg-subtle hover:text-ink',
-                                  )}
-                                >
-                                  <TrendingUp aria-hidden="true" className="size-3.5" />
-                                  {isSelected ? '当前查看' : '查看历史'}
-                                </button>
-                              </td>
-                              {canManage ? (
-                                <td className="px-4 py-3.5">
-                                  <div className="flex items-center justify-end gap-1.5">
+                                    {formatTagValueText(liveValue, tag.dataType)}
+                                    {liveValue !== null && tag.unit ? (
+                                      <span className="ml-1 text-[11px] font-normal text-ink-secondary">
+                                        {tag.unit}
+                                      </span>
+                                    ) : null}
+                                  </p>
+                                  <p className="mt-0.5 text-[11px] text-ink-muted">
+                                    {formatRelativeTime(live?.ts ?? null)}
+                                  </p>
+                                </td>
+                                <td className="px-3 py-3.5">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    {showInlineControl ? (
+                                      <InlineTagControl
+                                        tag={tag}
+                                        liveValue={liveValue}
+                                        isPending={isTagDispatching}
+                                        onDispatch={(tagId, value) =>
+                                          dispatchCommandMutation.mutate({ tagId, value })
+                                        }
+                                        onValidationError={(message) => setCommandError(message)}
+                                      />
+                                    ) : null}
                                     <button
                                       type="button"
-                                      aria-label={`编辑 ${tag.name}`}
-                                      onClick={() => {
-                                        editTagMutation.reset();
-                                        setEditingTag(tag);
-                                      }}
-                                      className="inline-flex size-7 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                      aria-pressed={isSelected}
+                                      onClick={() => setSelectedTagId(tag.id)}
+                                      className={cn(
+                                        'inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                        isSelected
+                                          ? 'bg-brand-soft text-brand-soft-foreground'
+                                          : showInlineControl
+                                            ? 'text-ink-secondary hover:bg-subtle hover:text-ink'
+                                            : 'border border-line bg-surface text-ink-secondary hover:bg-subtle hover:text-ink',
+                                      )}
                                     >
-                                      <Pencil aria-hidden="true" className="size-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      aria-label={`删除 ${tag.name}`}
-                                      onClick={() => {
-                                        deleteTagMutation.reset();
-                                        setDeletingTag(tag);
-                                      }}
-                                      className="inline-flex size-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger-soft-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    >
-                                      <Trash2 aria-hidden="true" className="size-3.5" />
+                                      <TrendingUp aria-hidden="true" className="size-3.5" />
+                                      {isSelected ? '当前查看' : '查看历史'}
                                     </button>
                                   </div>
                                 </td>
-                              ) : null}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
+                                {canManage ? (
+                                  <td className="px-4 py-3.5">
+                                    <div className="flex items-center justify-end gap-1.5">
+                                      <button
+                                        type="button"
+                                        aria-label={`编辑 ${tag.name}`}
+                                        onClick={() => {
+                                          editTagMutation.reset();
+                                          setEditingTag(tag);
+                                        }}
+                                        className="inline-flex size-7 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                      >
+                                        <Pencil aria-hidden="true" className="size-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        aria-label={`删除 ${tag.name}`}
+                                        onClick={() => {
+                                          deleteTagMutation.reset();
+                                          setDeletingTag(tag);
+                                        }}
+                                        className="inline-flex size-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger-soft-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                      >
+                                        <Trash2 aria-hidden="true" className="size-3.5" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                ) : null}
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+
+                <RecentCommandsCard
+                  commands={commandsQuery.data?.commands ?? []}
+                  isLoading={commandsQuery.isLoading}
+                  isError={commandsQuery.isError}
+                  errorMessage={commandsQuery.error?.message}
+                />
+              </div>
 
               {selectedTag ? (
                 <aside

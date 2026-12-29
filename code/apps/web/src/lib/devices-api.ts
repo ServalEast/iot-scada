@@ -1,4 +1,6 @@
 import {
+  commandListResponseSchema,
+  commandResponseSchema,
   deleteDeviceResponseSchema,
   deleteTagResponseSchema,
   deviceDetailResponseSchema,
@@ -9,6 +11,8 @@ import {
   tagListResponseSchema,
   tagResponseSchema,
   tagTelemetryHistoryResponseSchema,
+  type CommandListResponse,
+  type CommandResponse,
   type CreateDeviceInput,
   type CreateTagInput,
   type DeleteDeviceResponse,
@@ -17,6 +21,7 @@ import {
   type DeviceLatestTelemetryResponse,
   type DeviceListResponse,
   type DeviceResponse,
+  type DispatchCommandInput,
   type GatewayDetailResponse,
   type TagListResponse,
   type TagResponse,
@@ -35,6 +40,9 @@ export const deviceDetailQueryKey = (workspaceId: string, gatewayId: string, dev
 
 export const latestTelemetryQueryKey = (workspaceId: string, gatewayId: string, deviceId: string) =>
   ['workspaces', workspaceId, 'gateways', gatewayId, 'devices', deviceId, 'latest'] as const;
+
+export const deviceCommandsQueryKey = (workspaceId: string, gatewayId: string, deviceId: string) =>
+  ['workspaces', workspaceId, 'gateways', gatewayId, 'devices', deviceId, 'commands'] as const;
 
 export const tagTelemetryHistoryQueryKey = (
   workspaceId: string,
@@ -64,6 +72,10 @@ const DEVICE_TAG_ERROR_MESSAGES: Record<string, string> = {
   device_not_found: 'Device 不存在或已被删除',
   tag_not_found: 'Tag 不存在或已被删除',
   duplicate_key: 'Key 已存在，请更换后重试',
+  tag_readonly: '只读点位不允许下发控制指令',
+  invalid_value_type: '设定值类型与点位不匹配',
+  value_out_of_range: '设定值超出允许范围',
+  broker_publish_failed: 'MQTT 指令下发失败，请检查 Broker 连接',
   validation_error: '输入内容无效，请检查后重试',
   internal_server_error: '服务器错误，请稍后重试',
 };
@@ -252,4 +264,31 @@ export async function fetchTagTelemetryHistory(
     `/api/workspaces/${encodeURIComponent(workspaceId)}/gateways/${encodeURIComponent(gatewayId)}/devices/${encodeURIComponent(deviceId)}/tags/${encodeURIComponent(tagId)}/telemetry?range=${encodeURIComponent(range)}`,
   );
   return tagTelemetryHistoryResponseSchema.parse(data);
+}
+
+export async function fetchDeviceCommands(
+  workspaceId: string,
+  gatewayId: string,
+  deviceId: string,
+): Promise<CommandListResponse> {
+  const data = await requestJson(
+    `/api/workspaces/${encodeURIComponent(workspaceId)}/gateways/${encodeURIComponent(gatewayId)}/devices/${encodeURIComponent(deviceId)}/commands`,
+  );
+  return commandListResponseSchema.parse(data);
+}
+
+export async function dispatchDeviceCommand(
+  workspaceId: string,
+  gatewayId: string,
+  deviceId: string,
+  input: DispatchCommandInput,
+): Promise<CommandResponse> {
+  const data = await requestJson(
+    `/api/workspaces/${encodeURIComponent(workspaceId)}/gateways/${encodeURIComponent(gatewayId)}/devices/${encodeURIComponent(deviceId)}/commands`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  );
+  return commandResponseSchema.parse(data);
 }

@@ -2,6 +2,7 @@ import { roleSchema, type HealthResponse, type MeResponse } from '@iot-scada/sha
 import { and, eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { createAuth, signUpWithDefaultWorkspace, type Auth, type SignUpEmailInput } from './auth';
+import { registerCommandAckListener, type CommandLogger } from './broker/command-service';
 import { reconcileBrokerGateways } from './broker/dynsec-sync';
 import {
   registerTelemetryIngestion,
@@ -11,6 +12,7 @@ import type { MqttBroker } from './broker/types';
 import type { Database } from './db/client';
 import * as schema from './db/schema';
 import { getDemoGatewayPassword, getMosquittoConfig, type MqttPublicEndpoint } from './env';
+import { createCommandRoutes } from './routes/commands';
 import { createDeviceRoutes } from './routes/devices';
 import { createGatewayRoutes, type GatewayStatsProvider } from './routes/gateways';
 import { createMembersRoutes } from './routes/members';
@@ -26,6 +28,10 @@ export interface AppDependencies {
   gatewayStatsProvider?: GatewayStatsProvider;
   demoGatewayPassword?: string;
   telemetryLogger?: TelemetryIngestionLogger;
+  commandLogger?: CommandLogger;
+  commandTimeoutMs?: number;
+  commandSweepIntervalMs?: number;
+  commandNow?: () => Date;
   signal?: AbortSignal;
 }
 
@@ -83,6 +89,10 @@ export function createApp({
   gatewayStatsProvider,
   demoGatewayPassword,
   telemetryLogger,
+  commandLogger,
+  commandTimeoutMs,
+  commandSweepIntervalMs,
+  commandNow,
   signal,
 }: AppDependencies) {
   const auth = providedAuth ?? createAuth(db);
@@ -107,10 +117,20 @@ export function createApp({
       logger: telemetryLogger,
     });
 
+    const disposeCommands = registerCommandAckListener({
+      db,
+      broker,
+      logger: commandLogger,
+      now: commandNow,
+      timeoutMs: commandTimeoutMs,
+      sweepIntervalMs: commandSweepIntervalMs,
+    });
+
     if (signal) {
       const cleanup = () => {
         removeDynSecConnect();
         disposeIngestion();
+        disposeCommands();
       };
       if (signal.aborted) {
         cleanup();
@@ -225,6 +245,16 @@ export function createApp({
     )
     .route('/', createDeviceRoutes({ db, auth }))
     .route('/', createTelemetryRoutes({ db, auth }))
+    .route(
+      '/',
+      createCommandRoutes({
+        db,
+        auth,
+        broker,
+        now: commandNow,
+        timeoutMs: commandTimeoutMs,
+      }),
+    )
     .route('/', createMembersRoutes({ db, auth }));
 }
 

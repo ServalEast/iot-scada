@@ -36,3 +36,15 @@ export {
   type ReconcileBrokerGatewaysResult,
   type RotateGatewayPasswordParams,
 } from './dynsec-sync';
+export {
+  COMMAND_ACK_TOPIC_FILTER,
+  DEFAULT_COMMAND_SWEEP_INTERVAL_MS,
+  expireOverdueCommands,
+  formatCommandTimeoutReason,
+  parseCommandAckTopic,
+  registerCommandAckListener,
+  type CommandLogger,
+  type ExpireOverdueCommandsOptions,
+  type ParsedCommandAckTopic,
+  type RegisterCommandAckListenerOptions,
+} from './command-service';
