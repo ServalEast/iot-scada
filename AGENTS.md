@@ -16,7 +16,7 @@ Maintain every generated Markdown document (`docs/`, `GLOSSARY.md`, ADRs, specs,
 
 ## Git & GitHub Collaboration
 
-Git lives at the repository root and collaborates through GitHub Issues and PRs (`gh` CLI). Develop on topic branches (`feat/...`, `fix/...`, `docs/...`) and merge into `main` via PR. Format commits as bilingual Conventional Commits: `type(scope): English summary / 中文摘要` (with bilingual body when present). Format GitHub Issues and PRs with an English section followed by `---` and a Chinese section. Confirm explicitly with the user before any destructive Git action (`push --force`, `reset --hard`, or pushing directly to `main`).
+Git lives at the repository root and collaborates through GitHub Issues and PRs (`gh` CLI). Develop on topic branches (`feat/...`, `fix/...`, `docs/...`) and merge into `main` via PR. Format commits as bilingual Conventional Commits: `type(scope): English summary / 中文摘要` (with bilingual body when present). Format GitHub Issues and PRs with an English section followed by `---` and a Chinese section. Keep repository documentation, comments, issues, PRs, and branch names strictly focused on objective technical facts and trade-offs, omitting local host paths or personal environment details. Present a draft or summary and obtain explicit user confirmation before pushing any remote branch (including temporary branches), creating a public Issue/PR, or running any destructive Git action (`push --force`, `reset --hard`, or pushing directly to `main`).
 
 ## Domain Vocabulary & Decisions
 
@@ -54,4 +54,4 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at repo root). See `docs/ag
 
 ### UI design
 
-Penpot via the `penpot` MCP server (UI design pass runs before `/to-spec`). Consult `docs/agents/ui-design.md` before `/to-spec`, `/to-tickets`, frontend `/implement`, `/implement-spec`, or UI `/code-review`.
+Penpot via the `penpot` MCP server (run before `/to-spec` or direct frontend `/implement`). Consult `docs/agents/ui-design.md` before `/to-spec`, `/to-tickets`, frontend `/implement`, `/implement-spec`, or UI `/code-review`.

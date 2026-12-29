@@ -16,7 +16,7 @@
 
 ## Git 与 GitHub 协作
 
-Git 位于仓库根目录，通过 GitHub Issues 和 PR（`gh` CLI）协作。日常开发在独立分支（`feat/...`、`fix/...`、`docs/...`）进行，通过 PR 合入 `main`。Commit 采用双语 Conventional Commits：`type(scope): English summary / 中文摘要`（正文如有也保持双语）。GitHub Issue 与 PR 采用英文部分 + `---` 分隔线 + 中文部分的格式。执行任何破坏性 Git 操作（`push --force`、`reset --hard`、直接推送 `main`）前必须获得用户明确确认。
+Git 位于仓库根目录，通过 GitHub Issues 和 PR（`gh` CLI）协作。日常开发在独立分支（`feat/...`、`fix/...`、`docs/...`）进行，通过 PR 合入 `main`。Commit 采用双语 Conventional Commits：`type(scope): English summary / 中文摘要`（正文如有也保持双语）。GitHub Issue 与 PR 采用英文部分 + `---` 分隔线 + 中文部分的格式。仓库文档、注释、Issue、PR 与分支名仅陈述客观技术事实与权衡，不包含本机路径或个人环境细节。推送任何远程分支（含临时分支）、发布新的公开 Issue/PR，或执行任何破坏性 Git 操作（`push --force`、`reset --hard`、直接推送 `main`）前，必须先给出草稿或摘要并获得用户明确确认。
 
 ## 领域词汇与架构决策
 
@@ -54,4 +54,4 @@ Git 位于仓库根目录，通过 GitHub Issues 和 PR（`gh` CLI）协作。�
 
 ### UI 设计
 
-通过 `penpot` MCP 服务使用 Penpot（UI 设计阶段在 `/to-spec` 之前执行）。执行 `/to-spec`、`/to-tickets`、前端 `/implement`、`/implement-spec` 或 UI `/code-review` 前，读取 `docs/agents/ui-design.zh.md`。
+通过 `penpot` MCP 服务使用 Penpot（在 `/to-spec` 或直接前端 `/implement` 之前执行）。执行 `/to-spec`、`/to-tickets`、前端 `/implement`、`/implement-spec` 或 UI `/code-review` 前，读取 `docs/agents/ui-design.zh.md`。
