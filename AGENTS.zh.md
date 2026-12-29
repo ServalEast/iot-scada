@@ -26,6 +26,18 @@ Git 位于仓库根目录，通过 GitHub Issues 和 PR（`gh` CLI）协作。�
 
 仅提交 `.env.example` 模板。真实 `.env*` 文件、MQTT 凭证、设备证书（`*.pem`、`*.key`）与各类 Token 严禁进入 Git 或文档。
 
+## 技术栈与分期
+
+优先选用成熟、广泛使用的开源组件，而非从零造轮子；运行时允许时优先 TypeScript（具体选型见 `docs/adr/0001-core-tech-stack.zh.md`）。
+
+按里程碑推进：
+
+- **M1**：用户与空间管理——轻量多租户 `Workspace` 与基于 `Role` 的访问控制、仓库骨架与 CI。
+- **M2**：数据接入——污水处理站模拟器、经 `Gateway` 的 MQTT 接入，以及 `Telemetry` 的时序存储。
+- **M3**：可视化——SCADA 组态编辑（`Canvas`、`Widget`）与类 Grafana 图表大屏。
+- **M4**：告警——告警引擎，类 Prometheus 的路由与多渠道通知。
+- **M5**：移动端——React Native / Expo 客户端。
+
 ## Agent skills
 
 ### Issue 追踪器
