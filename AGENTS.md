@@ -26,6 +26,18 @@ Maintain paired `GLOSSARY.md` / `GLOSSARY.zh.md` files mapping Chinese business 
 
 Commit only `.env.example` templates. Keep real `.env*` files, MQTT credentials, device certificates (`*.pem`, `*.key`), and tokens out of Git and documentation.
 
+## Tech Stack & Phasing
+
+Prefer mature, widely adopted open-source components over building from scratch, and TypeScript where the runtime allows (the concrete stack is recorded in `docs/adr/0001-core-tech-stack.md`).
+
+Plan work in milestones:
+
+- **M1** — Users and spaces: lightweight multi-tenant `Workspace` management with `Role`-based access control, repository scaffolding, and CI.
+- **M2** — Ingestion: a wastewater-treatment plant simulator, MQTT ingestion through a `Gateway`, and time-series storage for `Telemetry`.
+- **M3** — Visualization: SCADA configuration editing (`Canvas`, `Widget`) and Grafana-style chart dashboards.
+- **M4** — Alerting: an alert engine with Prometheus-style routing and multi-channel notifications.
+- **M5** — Mobile: a React Native / Expo client.
+
 ## Agent skills
 
 ### Issue tracker
