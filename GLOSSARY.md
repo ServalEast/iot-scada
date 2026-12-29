@@ -11,7 +11,7 @@ An individual authenticated account that can sign in to the platform and belong 
 _Avoid_: Account, person, operator account
 
 **Workspace**:
-An isolated operational boundary (such as a single wastewater treatment station or project) that owns its **Members**, devices, SCADA canvases, dashboards, and alerts.
+An isolated operational boundary (such as a single wastewater treatment station or project) that owns its **Members**, **Gateways**, **Devices**, SCADA canvases, dashboards, and alerts.
 _Avoid_: Tenant, organization, project, space, site
 
 **Member**:
@@ -25,3 +25,25 @@ _Avoid_: Permission group, access tier, custom role
 **Invitation**:
 A time-limited shareable link created by a **Workspace** to grant a **User** membership with a pre-assigned **Role** (`Editor` or `Viewer`).
 _Avoid_: Invite code, join request, membership token
+
+## Telemetry & Devices
+
+**Gateway**:
+A network-connected edge collection node owned by a **Workspace** that holds connection credentials, reports online status, and bridges one or more field **Devices** to the platform.
+_Avoid_: DTU, edge box, collector, broker client, hub
+
+**Device**:
+A logical piece of industrial equipment or process unit belonging to a **Gateway** that groups related **Tags**.
+_Avoid_: Machine, asset, equipment, controller, sub-device
+
+**Tag**:
+A single named, typed data point owned by a **Device** representing either a read-only measurement or a writable control setpoint or switch.
+_Avoid_: Point, metric, signal, sensor, variable, attribute
+
+**Telemetry**:
+A timestamped sequence of reported values for **Tags** collected over time from a **Gateway**.
+_Avoid_: Reading, log, sample, event, time-series record
+
+**Command**:
+A tracked write request issued by a **Member** to change a writable **Tag** on a **Device** via its **Gateway**, carrying execution status and acknowledgement.
+_Avoid_: Action, RPC, control signal, job, write request
