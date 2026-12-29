@@ -6,7 +6,7 @@ Judgement-call engineering standards enforced during `/code-review` (the `Standa
 
 ## Frontend (`code/apps/web`)
 
-- **Component library & tokens first**: Build UI controls with `src/components/ui/*` primitives (`Button`, `Label`, `Input`, `Card`, `Badge`), `src/components/modal.tsx`, `lucide-react` icons, and semantic CSS variables in `src/index.css`. Avoid hand-rolling duplicate modals, inputs, raw `<label>` without block stacking, hardcoded hex colors for semantic states, or Unicode glyph arrows (`▾`, `▼`).
+- **Component library & tokens first**: Build UI controls with `src/components/ui/*` primitives (`Button`, `Label`, `Input`, `Card`, `Badge`), `src/components/modal.tsx`, `lucide-react` icons, and semantic CSS variables in `src/index.css`. Avoid hand-rolling duplicate modals, inputs, raw `<label>` without block stacking, or Unicode glyph arrows (`▾`, `▼`). (Tailwind arbitrary hex colors are enforced by ESLint.)
 - **Native `<select>` custom icons**: Any styled `<select>` displaying a custom `ChevronDown` icon must apply `appearance-none` paired with the `select.appearance-none::picker-icon { display: none; }` reset in `src/index.css` so Chromium never renders a second native triangle.
 - **Centralized API errors & Query Keys**: Keep shared React Query keys and `ApiRequestError` in `src/lib/api.ts` (re-exporting rather than redefining in feature modules). Every mutation affecting `Workspace`, `Member`, `Invitation`, or session state—including leave, accept invitation, ownership transfer, sign-out, and account switch—must invalidate or remove all related query caches.
 - **Real-browser visual check**: UI changes must satisfy the real-browser vs. Penpot visual verification gate in `docs/agents/ui-design.md`.

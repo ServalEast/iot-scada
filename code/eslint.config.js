@@ -38,7 +38,16 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': [
         'warn',
-        { allowConstantExport: true, allowExportNames: ['buttonVariants'] },
+        { allowConstantExport: true, allowExportNames: ['buttonVariants', 'badgeVariants'] },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'Literal[value=/(?:^|\\s|[a-z0-9-]+:)[a-z-]+-\\[#[0-9a-fA-F]{3,8}\\]/i], TemplateElement[value.raw=/(?:^|\\s|[a-z0-9-]+:)[a-z-]+-\\[#[0-9a-fA-F]{3,8}\\]/i]',
+          message:
+            'Use semantic CSS tokens from apps/web/src/index.css instead of hardcoded Tailwind arbitrary hex colors.',
+        },
       ],
     },
   },

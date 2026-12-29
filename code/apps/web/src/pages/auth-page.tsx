@@ -51,23 +51,23 @@ const AUTH_HINT =
 
 function BrandPanel() {
   return (
-    <aside className="relative flex shrink-0 flex-col overflow-hidden bg-[#0f172a] px-6 py-10 text-[#f8fafc] sm:px-10 lg:px-16 lg:pb-11 lg:pt-[88px]">
-      <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#0284c7]" />
+    <aside className="relative flex shrink-0 flex-col overflow-hidden bg-slate-900 px-6 py-10 text-slate-50 sm:px-10 lg:px-16 lg:pb-11 lg:pt-[88px]">
+      <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-brand-solid" />
 
       <div className="relative flex items-center gap-4">
         <div
           aria-hidden="true"
-          className="flex size-11 items-center justify-center rounded-[10px] bg-[#0284c7] text-lg font-bold leading-[1.2] text-white"
+          className="flex size-11 items-center justify-center rounded-[10px] bg-brand-solid text-lg font-bold leading-[1.2] text-white"
         >
           SC
         </div>
         <span className="text-[28px] font-bold leading-[1.2] text-white">iot-scada</span>
       </div>
 
-      <p className="relative mt-9 text-[22px] font-semibold leading-[1.2] text-[#e2e8f0]">
+      <p className="relative mt-9 text-[22px] font-semibold leading-[1.2] text-slate-200">
         开源工业物联网与组态监控平台
       </p>
-      <p className="relative mt-3.5 max-w-[420px] text-sm leading-relaxed text-[#94a3b8]">
+      <p className="relative mt-3.5 max-w-[420px] text-sm leading-relaxed text-slate-400">
         轻量多 Workspace 隔离、实时设备采集、拖拽式 SCADA 组态与多渠道告警。
       </p>
 
@@ -75,14 +75,12 @@ function BrandPanel() {
         {HIGHLIGHTS.map((highlight) => (
           <div
             key={highlight.title}
-            className="flex min-h-[88px] items-start gap-3 rounded-[10px] border border-[#334155] bg-[#1e293b] px-[22px] py-4"
+            className="flex min-h-[88px] items-start gap-3 rounded-[10px] border border-slate-700 bg-slate-800 px-[22px] py-4"
           >
-            <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-[#38bdf8]" />
+            <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-sky-400" />
             <div className="min-w-0">
-              <p className="text-sm font-semibold leading-[1.2] text-[#f8fafc]">
-                {highlight.title}
-              </p>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#94a3b8]">
+              <p className="text-sm font-semibold leading-[1.2] text-slate-50">{highlight.title}</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
                 {highlight.description}
               </p>
             </div>
@@ -90,7 +88,7 @@ function BrandPanel() {
         ))}
       </div>
 
-      <p className="relative mt-auto hidden pt-10 text-xs leading-[1.2] text-[#64748b] lg:block">
+      <p className="relative mt-auto hidden pt-10 text-xs leading-[1.2] text-slate-500 lg:block">
         MIT License · Open Source Platform
       </p>
     </aside>
@@ -391,7 +389,7 @@ export function AuthPage() {
               )}
             </div>
 
-            <div className="mt-6 rounded-lg border border-[#bae6fd] bg-[#f0f9ff] px-4 py-3.5 text-xs leading-relaxed text-[#0369a1] dark:border-brand-soft-foreground/40 dark:bg-brand-soft dark:text-brand-soft-foreground">
+            <div className="mt-6 rounded-lg border border-brand/30 bg-brand-soft px-4 py-3.5 text-xs leading-relaxed text-brand-soft-foreground">
               {AUTH_HINT}
             </div>
           </section>

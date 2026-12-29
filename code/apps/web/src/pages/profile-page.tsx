@@ -48,7 +48,7 @@ const themeCardOptions: readonly ThemeCardOption[] = [
     value: 'system',
     title: '跟随系统',
     description: '自动匹配操作系统亮暗模式',
-    swatchClassName: 'border border-ink bg-[#f8fafc]',
+    swatchClassName: 'border border-ink bg-slate-50',
   },
   {
     value: 'light',
@@ -60,7 +60,7 @@ const themeCardOptions: readonly ThemeCardOption[] = [
     value: 'dark',
     title: '深色模式',
     description: '低眩光暗色，适合监控室大屏',
-    swatchClassName: 'border border-[#334155] bg-[#0f172a]',
+    swatchClassName: 'border border-slate-700 bg-slate-900',
   },
 ];
 

@@ -53,7 +53,7 @@ function roleBadgeVariant(role: MemberSummary['role']): 'default' | 'success' | 
 
 function roleSelectClassName(role: InvitableRole): string {
   if (role === 'Editor') {
-    return 'bg-[#dcfce7] text-[#15803d] dark:bg-success/20 dark:text-success';
+    return 'bg-success-soft text-success-soft-foreground';
   }
   return 'bg-subtle text-ink-secondary';
 }
@@ -65,7 +65,7 @@ function avatarClassName(role: MemberSummary['role']): string {
   if (role === 'Editor') {
     return 'bg-success';
   }
-  return 'bg-[#64748b] dark:bg-[#64748b]';
+  return 'bg-slate-500';
 }
 
 function memberInitial(name: string): string {

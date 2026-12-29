@@ -251,7 +251,7 @@ export function WorkspaceSettingsPage() {
           <Card>
             <CardContent>
               <CardTitle>转让所有权（仅 Owner 可见）</CardTitle>
-              <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-3 py-3 text-xs font-medium leading-[1.4] text-[#92400e] dark:border-warning/40 dark:bg-warning/10 dark:text-warning">
+              <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning-soft px-3 py-3 text-xs font-medium leading-[1.4] text-warning-soft-foreground">
                 <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
                 <span>
                   每个 Workspace 任意时刻有且仅有 1 名 Owner；转让后你的 Role 将自动变为 Editor。
@@ -314,7 +314,7 @@ export function WorkspaceSettingsPage() {
         ) : null}
 
         {isOwner ? (
-          <Card className="border-[#fca5a5] dark:border-danger/40">
+          <Card className="border-danger/40">
             <CardContent>
               <CardTitle className="text-danger">危险区域</CardTitle>
               <p className="mt-3 text-[13px] leading-[1.4] text-ink-secondary">

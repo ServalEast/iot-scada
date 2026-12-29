@@ -1,3 +1,4 @@
+import mqtt from 'mqtt';
 import { describe, expect, it } from 'vitest';
 import { createMosquittoBroker } from '../src/broker/mosquitto';
 import { DENY_BY_DEFAULT_ACL_ACCESS } from '../src/broker/types';
@@ -90,7 +91,23 @@ describe('createMosquittoBroker', () => {
         });
 
         await broker.subscribe(topic);
-        await broker.publish(topic, JSON.stringify({ values: { temp: 21.5 } }), { qos: 1 });
+
+        // Publish using the newly provisioned gateway client so admin keeps its
+        // minimal default DynSec role on a fresh broker volume.
+        const gwClient = await mqtt.connectAsync(testUrl ?? 'mqtt://127.0.0.1:18883', {
+          protocolVersion: 5,
+          username: clientUser,
+          password: 'temp-smoke-password',
+          clientId: clientUser,
+          reconnectPeriod: 0,
+        });
+        try {
+          await gwClient.publishAsync(topic, JSON.stringify({ values: { temp: 21.5 } }), {
+            qos: 1,
+          });
+        } finally {
+          await gwClient.endAsync();
+        }
 
         const deadline = Date.now() + 2000;
         while (received.length === 0 && Date.now() < deadline) {
