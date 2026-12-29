@@ -8,6 +8,7 @@ Project-specific UI design bindings and downstream handoff rules for `iot-scada`
 
 ```text
 /grill-with-docs → UI Design (Penpot) → /to-spec → /to-tickets → /implement / /implement-spec → /code-review
+                                      └─ (small single-session change) → /implement → /code-review
 ```
 
 Scope each milestone's design pass to the shared app shell, design tokens, primary screens, and key dialogs. Defer routine micro-states (loading skeletons, standard validation copy, toast defaults) to UI component defaults unless non-obvious.

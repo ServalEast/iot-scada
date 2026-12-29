@@ -8,6 +8,7 @@
 
 ```text
 /grill-with-docs → UI 设计（Penpot）→ /to-spec → /to-tickets → /implement / /implement-spec → /code-review
+                                     └─（单会话小改动，免 Spec/拆票）→ /implement → /code-review
 ```
 
 每个里程碑的设计聚焦于：公共外壳、设计令牌、核心页面主状态与关键弹窗。常规微状态（加载骨架屏、标准表单校验提示、常规 Toast）默认交由组件库规范实现，仅对非直观交互单独画稿。
