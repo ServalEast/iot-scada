@@ -7,6 +7,7 @@ import type { MqttBroker } from './broker/types';
 import type { Database } from './db/client';
 import * as schema from './db/schema';
 import { getDemoGatewayPassword, getMosquittoConfig, type MqttPublicEndpoint } from './env';
+import { createDeviceRoutes } from './routes/devices';
 import { createGatewayRoutes, type GatewayStatsProvider } from './routes/gateways';
 import { createMembersRoutes } from './routes/members';
 import { createMeRoutes } from './routes/me';
@@ -195,6 +196,7 @@ export function createApp({
         statsProvider: gatewayStatsProvider,
       }),
     )
+    .route('/', createDeviceRoutes({ db, auth }))
     .route('/', createMembersRoutes({ db, auth }));
 }
 

@@ -16,6 +16,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   CreateGatewayModal,
   CredentialsDialog,
@@ -286,7 +287,7 @@ export function GatewaysPage() {
                   <th className="px-4 py-2.5 font-medium">在线状态</th>
                   <th className="px-4 py-2.5 font-medium">Device</th>
                   <th className="px-4 py-2.5 font-medium">最近上报</th>
-                  {canManage ? <th className="px-5 py-2.5 text-right font-medium">操作</th> : null}
+                  <th className="px-5 py-2.5 text-right font-medium">操作</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -314,9 +315,12 @@ export function GatewaysPage() {
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="truncate text-[13px] font-medium text-ink">
+                              <Link
+                                to={`/gateways/${gateway.id}`}
+                                className="truncate text-[13px] font-medium text-ink transition-colors hover:text-brand-soft-foreground"
+                              >
                                 {gateway.name}
-                              </span>
+                              </Link>
                               {gateway.isDemo ? (
                                 <Badge className="px-2 py-0 text-[10px]">演示</Badge>
                               ) : null}
@@ -357,47 +361,55 @@ export function GatewaysPage() {
                       <td className="px-4 py-3.5 tabular-nums text-ink-secondary">
                         {formatLastSeen(gateway.lastSeenAt)}
                       </td>
-                      {canManage ? (
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center justify-end gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-7 px-2.5 text-xs"
-                              onClick={() => {
-                                editMutation.reset();
-                                setEditingGateway(gateway);
-                              }}
-                            >
-                              编辑
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-7 px-2.5 text-xs"
-                              onClick={() => {
-                                rotateMutation.reset();
-                                setRotatingGateway(gateway);
-                              }}
-                            >
-                              轮换
-                            </Button>
-                            <button
-                              type="button"
-                              aria-label={`删除 ${gateway.name}`}
-                              onClick={() => {
-                                deleteMutation.reset();
-                                setDeletingGateway(gateway);
-                              }}
-                              className="inline-flex size-7 items-center justify-center rounded-md border border-danger/30 bg-danger-soft text-danger-soft-foreground transition-colors hover:bg-danger/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              <Trash2 aria-hidden="true" className="size-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      ) : null}
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center justify-end gap-2">
+                          <Link
+                            to={`/gateways/${gateway.id}`}
+                            className="inline-flex h-7 items-center rounded-md bg-brand-soft px-2.5 text-xs font-medium text-brand-soft-foreground transition-colors hover:bg-brand-soft/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            详情
+                          </Link>
+                          {canManage ? (
+                            <>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 px-2.5 text-xs"
+                                onClick={() => {
+                                  editMutation.reset();
+                                  setEditingGateway(gateway);
+                                }}
+                              >
+                                编辑
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 px-2.5 text-xs"
+                                onClick={() => {
+                                  rotateMutation.reset();
+                                  setRotatingGateway(gateway);
+                                }}
+                              >
+                                轮换
+                              </Button>
+                              <button
+                                type="button"
+                                aria-label={`删除 ${gateway.name}`}
+                                onClick={() => {
+                                  deleteMutation.reset();
+                                  setDeletingGateway(gateway);
+                                }}
+                                className="inline-flex size-7 items-center justify-center rounded-md border border-danger/30 bg-danger-soft text-danger-soft-foreground transition-colors hover:bg-danger/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                <Trash2 aria-hidden="true" className="size-3.5" />
+                              </button>
+                            </>
+                          ) : null}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
