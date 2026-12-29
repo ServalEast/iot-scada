@@ -367,23 +367,27 @@ export function GatewayDetailPage() {
 
                 <dl className="mt-4 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-ink-secondary">Username / Client ID</dt>
+                    <dt className="shrink-0 whitespace-nowrap text-ink-secondary">
+                      Username / Client ID
+                    </dt>
                     <dd className="truncate font-mono font-medium text-ink">{usernameDisplay}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-ink-secondary">Broker 地址</dt>
+                    <dt className="shrink-0 whitespace-nowrap text-ink-secondary">Broker 地址</dt>
                     <dd className="truncate font-mono font-medium text-ink">
                       {detail.broker.host}:{detail.broker.port} (MQTT 3.1.1 / 5.0)
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-ink-secondary">最近状态变更 (LWT)</dt>
+                    <dt className="shrink-0 whitespace-nowrap text-ink-secondary">
+                      最近状态变更 (LWT)
+                    </dt>
                     <dd className="truncate tabular-nums font-medium text-ink">
                       {formatStatusChange(gateway)}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-ink-secondary">最近遥测上报</dt>
+                    <dt className="shrink-0 whitespace-nowrap text-ink-secondary">最近遥测上报</dt>
                     <dd className="truncate tabular-nums font-medium text-ink">
                       {gateway.lastSeenAt
                         ? `${formatLastSeen(gateway.lastSeenAt)}（周期 2–3s）`
@@ -391,7 +395,7 @@ export function GatewayDetailPage() {
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-ink-secondary">ACL 角色</dt>
+                    <dt className="shrink-0 whitespace-nowrap text-ink-secondary">ACL 角色</dt>
                     <dd className="truncate font-mono font-medium text-ink">
                       {detail.aclRoleName}
                     </dd>
@@ -419,7 +423,10 @@ export function GatewayDetailPage() {
                       >
                         {row.method}
                       </span>
-                      <code className="min-w-0 flex-1 truncate font-mono text-xs text-ink">
+                      <code
+                        title={row.topic}
+                        className="min-w-0 flex-1 break-all font-mono text-[11px] leading-snug text-ink"
+                      >
                         {row.topic}
                       </code>
                       <button
@@ -513,12 +520,16 @@ export function GatewayDetailPage() {
                   <table className="w-full min-w-[720px] border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-line bg-subtle/60 text-ink-secondary">
-                        <th className="px-5 py-2.5 font-medium">Device 名称 / Key</th>
+                        <th className="whitespace-nowrap px-5 py-2.5 font-medium">
+                          Device 名称 / Key
+                        </th>
                         <th className="px-4 py-2.5 font-medium">工艺说明</th>
-                        <th className="px-4 py-2.5 font-medium">Tag 总数</th>
-                        <th className="px-4 py-2.5 font-medium">可写点位</th>
-                        <th className="px-4 py-2.5 font-medium">最近上报</th>
-                        <th className="px-5 py-2.5 text-right font-medium">操作</th>
+                        <th className="whitespace-nowrap px-4 py-2.5 font-medium">Tag 总数</th>
+                        <th className="whitespace-nowrap px-4 py-2.5 font-medium">可写点位</th>
+                        <th className="whitespace-nowrap px-4 py-2.5 font-medium">最近上报</th>
+                        <th className="whitespace-nowrap px-5 py-2.5 text-right font-medium">
+                          操作
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
@@ -545,13 +556,13 @@ export function GatewayDetailPage() {
                           <td className="px-4 py-3.5 text-ink-secondary">
                             {device.description ?? '—'}
                           </td>
-                          <td className="px-4 py-3.5 tabular-nums font-medium text-ink">
+                          <td className="whitespace-nowrap px-4 py-3.5 tabular-nums font-medium text-ink">
                             {device.tagCount} 个
                           </td>
-                          <td className="px-4 py-3.5">
+                          <td className="whitespace-nowrap px-4 py-3.5">
                             <span
                               className={cn(
-                                'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium tabular-nums',
+                                'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium tabular-nums',
                                 device.writableTagCount > 0
                                   ? 'bg-brand-soft text-brand-soft-foreground'
                                   : 'bg-subtle text-ink-secondary',
@@ -562,16 +573,16 @@ export function GatewayDetailPage() {
                                 : '0 个 (ro)'}
                             </span>
                           </td>
-                          <td className="px-4 py-3.5 tabular-nums text-ink-secondary">
+                          <td className="whitespace-nowrap px-4 py-3.5 tabular-nums text-ink-secondary">
                             {device.lastReportedAt
                               ? `${formatLastSeen(device.lastReportedAt)}`
                               : `暂无上报 · ${formatTime(device.updatedAt)}`}
                           </td>
-                          <td className="px-5 py-3.5">
+                          <td className="whitespace-nowrap px-5 py-3.5">
                             <div className="flex items-center justify-end gap-2">
                               <Link
                                 to={`/gateways/${gateway.id}/devices/${device.id}`}
-                                className="inline-flex h-7 items-center rounded-md bg-brand-soft px-2.5 text-xs font-medium text-brand-soft-foreground transition-colors hover:bg-brand-soft/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="inline-flex h-7 items-center whitespace-nowrap rounded-md bg-brand-soft px-2.5 text-xs font-medium text-brand-soft-foreground transition-colors hover:bg-brand-soft/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
                                 管理点位
                               </Link>

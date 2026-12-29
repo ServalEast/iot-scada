@@ -358,7 +358,7 @@ export function DeviceDetailPage() {
               </div>
             </header>
 
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_336px]">
               <div className="min-w-0 space-y-5">
                 <section className="overflow-hidden rounded-xl border border-line bg-surface">
                   <div className="flex items-center justify-between gap-3 px-5 py-4">
@@ -418,18 +418,26 @@ export function DeviceDetailPage() {
                     <div className="overflow-x-auto border-t border-line">
                       <table
                         aria-label="Tag 点位实时监控列表"
-                        className="w-full min-w-[640px] border-collapse text-left text-xs"
+                        className="w-full border-collapse text-left text-xs"
                       >
                         <thead>
                           <tr className="border-b border-line bg-subtle/60 text-ink-secondary">
-                            <th className="px-5 py-2.5 font-medium">点位名称 / Key</th>
-                            <th className="px-3 py-2.5 font-medium">类型 / 权限</th>
-                            <th className="px-3 py-2.5 font-medium">当前实时值</th>
-                            <th className="px-3 py-2.5 font-medium">
+                            <th className="whitespace-nowrap px-4 py-2.5 font-medium">
+                              点位名称 / Key
+                            </th>
+                            <th className="whitespace-nowrap px-2.5 py-2.5 font-medium">
+                              类型 / 权限
+                            </th>
+                            <th className="whitespace-nowrap px-2.5 py-2.5 font-medium">
+                              当前实时值
+                            </th>
+                            <th className="whitespace-nowrap px-2.5 py-2.5 font-medium">
                               {canManage ? '行内控制 / 历史' : '历史'}
                             </th>
                             {canManage ? (
-                              <th className="px-4 py-2.5 text-right font-medium">编辑</th>
+                              <th className="whitespace-nowrap px-3.5 py-2.5 text-right font-medium">
+                                操作
+                              </th>
                             ) : null}
                           </tr>
                         </thead>
@@ -453,23 +461,25 @@ export function DeviceDetailPage() {
                                     : 'hover:bg-subtle/40',
                                 )}
                               >
-                                <td className="px-5 py-3.5">
-                                  <p className="text-[13px] font-medium text-ink">{tag.name}</p>
+                                <td className="px-4 py-3">
+                                  <p className="whitespace-nowrap text-[13px] font-medium text-ink">
+                                    {tag.name}
+                                  </p>
                                   <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
                                     {tag.key}
                                   </p>
                                 </td>
-                                <td className="px-3 py-3.5">
-                                  <div className="flex items-center gap-1.5">
+                                <td className="whitespace-nowrap px-2.5 py-3">
+                                  <div className="flex items-center gap-1">
                                     <Badge
                                       variant="outline"
-                                      className="h-5 px-2 font-mono text-[10px]"
+                                      className="h-5 px-1.5 font-mono text-[10px]"
                                     >
                                       {tag.dataType}
                                     </Badge>
                                     <span
                                       className={cn(
-                                        'inline-flex h-5 items-center rounded-full px-2 font-mono text-[10px] font-medium',
+                                        'inline-flex h-5 items-center rounded-full px-1.5 font-mono text-[10px] font-medium',
                                         tag.accessMode === 'rw'
                                           ? 'bg-brand-soft text-brand-soft-foreground'
                                           : 'bg-subtle text-ink-secondary',
@@ -479,7 +489,7 @@ export function DeviceDetailPage() {
                                     </span>
                                   </div>
                                 </td>
-                                <td className="px-3 py-3.5">
+                                <td className="whitespace-nowrap px-2.5 py-3">
                                   <p
                                     className={cn(
                                       'text-[13px] font-semibold tabular-nums',
@@ -501,8 +511,8 @@ export function DeviceDetailPage() {
                                     {formatRelativeTime(live?.ts ?? null)}
                                   </p>
                                 </td>
-                                <td className="px-3 py-3.5">
-                                  <div className="flex flex-wrap items-center gap-2">
+                                <td className="px-2.5 py-3">
+                                  <div className="flex flex-wrap items-center gap-1.5">
                                     {showInlineControl ? (
                                       <InlineTagControl
                                         tag={tag}
@@ -519,7 +529,7 @@ export function DeviceDetailPage() {
                                       aria-pressed={isSelected}
                                       onClick={() => setSelectedTagId(tag.id)}
                                       className={cn(
-                                        'inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                        'inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                                         isSelected
                                           ? 'bg-brand-soft text-brand-soft-foreground'
                                           : showInlineControl
@@ -533,8 +543,8 @@ export function DeviceDetailPage() {
                                   </div>
                                 </td>
                                 {canManage ? (
-                                  <td className="px-4 py-3.5">
-                                    <div className="flex items-center justify-end gap-1.5">
+                                  <td className="whitespace-nowrap px-3.5 py-3">
+                                    <div className="flex items-center justify-end gap-1">
                                       <button
                                         type="button"
                                         aria-label={`编辑 ${tag.name}`}

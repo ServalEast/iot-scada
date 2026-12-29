@@ -177,7 +177,7 @@ export function InlineTagControl({
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-wrap items-center gap-1.5">
+    <form onSubmit={handleSubmit} noValidate className="flex items-center gap-1.5">
       <input
         type={tag.dataType === 'number' ? 'number' : 'text'}
         step={tag.dataType === 'number' ? 'any' : undefined}
@@ -189,8 +189,8 @@ export function InlineTagControl({
         aria-label={`${tag.name} 设定值`}
         disabled={isPending}
         className={cn(
-          'h-8 rounded-md border border-line bg-surface px-2 text-xs text-ink tabular-nums placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:bg-subtle disabled:text-ink-secondary',
-          tag.dataType === 'number' ? 'w-[72px]' : 'w-[92px]',
+          'h-7 rounded-md border border-line bg-surface px-2 text-xs text-ink tabular-nums placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:bg-subtle disabled:text-ink-secondary',
+          tag.dataType === 'number' ? 'w-14' : 'w-20',
         )}
       />
       <Button
@@ -198,13 +198,15 @@ export function InlineTagControl({
         size="sm"
         disabled={isPending}
         aria-label={`下发 ${tag.name}`}
-        className="h-8 gap-1 px-2.5 text-xs"
+        className="h-7 gap-1 whitespace-nowrap px-2 text-xs"
       >
         <Send aria-hidden="true" className="size-3" />
         下发
       </Button>
       {rangeHint ? (
-        <span className="text-[11px] tabular-nums text-ink-muted">{rangeHint}</span>
+        <span className="whitespace-nowrap text-[11px] tabular-nums text-ink-muted">
+          {rangeHint}
+        </span>
       ) : null}
     </form>
   );

@@ -223,7 +223,7 @@ export function GatewaysPage() {
                 aria-label="状态筛选"
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value as GatewayStatusFilter)}
-                className="h-9 appearance-none rounded-md border border-line bg-surface pl-3 pr-8 text-xs font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="block h-9 appearance-none rounded-md border border-line bg-surface pl-3 pr-8 text-xs font-medium leading-9 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="all">状态：全部</option>
                 <option value="online">状态：在线</option>
