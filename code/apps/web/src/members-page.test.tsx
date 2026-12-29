@@ -31,28 +31,37 @@ const expiresAt = new Date(2027, 0, 4, 23, 59).toISOString();
 const createdAt = new Date(2026, 11, 28, 10, 0).toISOString();
 
 describe('Members and Invitations page', () => {
-  it('renders the Member table with Roles and lets the Owner change Roles and remove non-Owner Members', async () => {
+  it('omits redundant headings and inline notes, keeps Owner info behind an info tooltip, and lets the Owner manage Roles', async () => {
     const user = userEvent.setup();
     const { stub } = renderApp({ signedIn: true, route: '/', members: ownerMembers });
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('管理当前 Workspace 的 Member、Role 与可复制 Invitation 链接'),
-    ).toBeInTheDocument();
     expect(await screen.findByRole('tab', { name: '成员 (3)' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
+    expect(
+      screen.queryByRole('heading', { level: 1, name: '成员与邀请管理' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('管理当前 Workspace 的 Member、Role 与可复制 Invitation 链接'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/说明：每个 Workspace 有且仅有一名 Owner/)).not.toBeInTheDocument();
+    expect(screen.getAllByText('默认 Workspace')).toHaveLength(1);
     expect(screen.getByRole('tab', { name: '有效邀请 (0)' })).toBeInTheDocument();
+
+    const infoButton = screen.getByRole('button', { name: '成员与所有权说明' });
+    await user.hover(infoButton);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      '每个 Workspace 有且仅有一名 Owner；如需变更 Owner，请前往「空间设置」发起所有权转让。',
+    );
+    await user.unhover(infoButton);
 
     const table = screen.getByRole('table');
     expect(within(table).getByText('Member / 邮箱')).toBeInTheDocument();
     expect(within(table).getByText('Role（角色）')).toBeInTheDocument();
     expect(within(table).getByText('操作')).toBeInTheDocument();
 
-    const ownerRow = await screen.findByRole('row', { name: /林工（我）/ });
+    const ownerRow = await screen.findByRole('row', { name: /周站长（我）/ });
     expect(within(ownerRow).getByText('owner@example.com')).toBeInTheDocument();
     expect(within(ownerRow).getByText('Owner')).toBeInTheDocument();
     expect(within(ownerRow).getByText('不可移出')).toBeInTheDocument();
@@ -98,12 +107,6 @@ describe('Members and Invitations page', () => {
       expect(screen.queryByRole('row', { name: /王总/ })).not.toBeInTheDocument();
     });
     expect(screen.getByRole('tab', { name: '成员 (2)' })).toBeInTheDocument();
-
-    expect(
-      screen.getByText(
-        '说明：每个 Workspace 有且仅有一名 Owner；如需变更 Owner，请前往「空间设置」发起所有权转让。',
-      ),
-    ).toBeInTheDocument();
   });
 
   it('hides administration controls from a non-Owner Member and lets them leave the Workspace', async () => {
@@ -116,24 +119,22 @@ describe('Members and Invitations page', () => {
         {
           id: 'member-owner',
           userId: 'user-owner',
-          name: '老张',
+          name: '周站长',
           email: 'owner@example.com',
           role: 'Owner',
         },
         {
           id: 'member-self',
           userId: stubUser.id,
-          name: stubUser.name,
-          email: stubUser.email,
+          name: '李工',
+          email: 'editor@example.com',
           role: 'Editor',
         },
       ],
     });
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText('城东污水处理站 / 成员与邀请')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '城东污水处理站' })).toBeInTheDocument();
+    expect(screen.getAllByText('城东污水处理站')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: '+ 生成邀请链接' })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^移出/ })).not.toBeInTheDocument();
@@ -146,7 +147,7 @@ describe('Members and Invitations page', () => {
         1,
       );
     });
-    expect(await screen.findByText('默认 Workspace / 成员与邀请')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '默认 Workspace' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: '+ 生成邀请链接' })).toBeInTheDocument();
   });
 
@@ -167,14 +168,11 @@ describe('Members and Invitations page', () => {
           role: 'Editor',
           expiresAt,
           createdAt,
-          inviterName: '老张',
+          inviterName: '周站长',
         },
       ],
     });
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
-    ).toBeInTheDocument();
     const invitationsTab = await screen.findByRole('tab', { name: '有效邀请 (1)' });
     await user.click(invitationsTab);
 
@@ -182,7 +180,7 @@ describe('Members and Invitations page', () => {
     const linkText = `${window.location.origin}/invite/invite-1`;
     expect(screen.getByText(linkText)).toBeInTheDocument();
     expect(
-      screen.getByText(/预设 Role：Editor · 有效期至 2027-01-04 · 创建者：老张/),
+      screen.getByText(/预设 Role：Editor · 有效期至 2027-01-04 · 创建者：周站长/),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '复制' }));
@@ -215,7 +213,7 @@ describe('Members and Invitations page', () => {
       invitations: [],
     });
 
-    await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' });
+    await screen.findByRole('tab', { name: '成员 (3)' });
     await user.click(screen.getByRole('button', { name: '+ 生成邀请链接' }));
 
     const dialog = screen.getByRole('dialog', { name: '生成邀请链接' });

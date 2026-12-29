@@ -20,10 +20,7 @@ describe('Sidebar Workspace switcher', () => {
       activeWorkspaceId: stubWorkspace.id,
     });
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
-    ).toBeInTheDocument();
-    const switcher = await screen.findByRole('button', { name: /默认 Workspace/ });
+    const switcher = await screen.findByRole('button', { name: '默认 Workspace' });
     await user.click(switcher);
 
     const menu = await screen.findByRole('menu', { name: '切换 Workspace' });
@@ -40,16 +37,16 @@ describe('Sidebar Workspace switcher', () => {
         requestsTo(stub.requests, 'POST', '/api/workspaces/workspace-2/activate'),
       ).toHaveLength(1);
     });
-    expect(await screen.findByRole('button', { name: /城东污水处理站/ })).toBeInTheDocument();
-    expect(await screen.findByText('城东污水处理站 / 成员与邀请')).toBeInTheDocument();
-    const userChip = screen.getByLabelText('当前用户');
+    expect(await screen.findByRole('button', { name: '城东污水处理站' })).toBeInTheDocument();
+    expect(screen.getAllByText('城东污水处理站')).toHaveLength(1);
+    const userTrigger = screen.getByRole('button', { name: '当前用户' });
     await waitFor(() => {
-      expect(within(userChip).getByText('Editor')).toBeInTheDocument();
+      expect(within(userTrigger).getByText('Editor')).toBeInTheDocument();
     });
     expect(screen.queryByRole('menu', { name: '切换 Workspace' })).not.toBeInTheDocument();
   });
 
-  it('creates a new Workspace from the switcher, becomes its Owner, and auto-switches to it', async () => {
+  it('creates a new Workspace from inside the switcher dropdown, becomes its Owner, and auto-switches to it', async () => {
     const user = userEvent.setup();
     const { stub } = renderApp({
       signedIn: true,
@@ -58,8 +55,12 @@ describe('Sidebar Workspace switcher', () => {
       activeWorkspaceId: stubWorkspace.id,
     });
 
-    await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' });
-    await user.click(screen.getByRole('button', { name: '+ 新建 Workspace' }));
+    const switcher = await screen.findByRole('button', { name: '默认 Workspace' });
+    expect(screen.queryByRole('button', { name: '+ 新建 Workspace' })).not.toBeInTheDocument();
+
+    await user.click(switcher);
+    const menu = await screen.findByRole('menu', { name: '切换 Workspace' });
+    await user.click(within(menu).getByRole('menuitem', { name: '+ 新建 Workspace' }));
 
     const dialog = await screen.findByRole('dialog', { name: '新建 Workspace' });
     const submit = within(dialog).getByRole('button', { name: '创建' });
@@ -76,29 +77,31 @@ describe('Sidebar Workspace switcher', () => {
     expect(requestsTo(stub.requests, 'POST', '/api/workspaces')[0]?.body).toEqual({
       name: '城南污水厂',
     });
-    expect(await screen.findByRole('button', { name: /城南污水厂/ })).toBeInTheDocument();
-    expect(await screen.findByText('城南污水厂 / 成员与邀请')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '城南污水厂' })).toBeInTheDocument();
+    expect(screen.getAllByText('城南污水厂')).toHaveLength(1);
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: '新建 Workspace' })).not.toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: /城南污水厂/ }));
-    const menu = await screen.findByRole('menu', { name: '切换 Workspace' });
-    expect(within(menu).getByRole('menuitemradio', { name: /城南污水厂.*Owner/ })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
+    await user.click(screen.getByRole('button', { name: '城南污水厂' }));
+    const reopenedMenu = await screen.findByRole('menu', { name: '切换 Workspace' });
+    expect(
+      within(reopenedMenu).getByRole('menuitemradio', { name: /城南污水厂.*Owner/ }),
+    ).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('shows the empty state and still allows creating a Workspace when the User has none', async () => {
+  it('shows the empty state and still allows creating a Workspace from the switcher dropdown when the User has none', async () => {
     const user = userEvent.setup();
     renderApp({ signedIn: true, route: '/', workspaces: [] });
 
-    expect(await screen.findByRole('button', { name: '暂无 Workspace' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '+ 新建 Workspace' }));
+    const switcher = await screen.findByRole('button', { name: '暂无 Workspace' });
+    expect(screen.queryByRole('button', { name: '+ 新建 Workspace' })).not.toBeInTheDocument();
+    await user.click(switcher);
+    const menu = await screen.findByRole('menu', { name: '切换 Workspace' });
+    await user.click(within(menu).getByRole('menuitem', { name: '+ 新建 Workspace' }));
     const dialog = await screen.findByRole('dialog', { name: '新建 Workspace' });
     await user.type(within(dialog).getByLabelText('Workspace 名称'), '新空间');
     await user.click(within(dialog).getByRole('button', { name: '创建' }));
-    expect(await screen.findByRole('button', { name: /新空间/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '新空间' })).toBeInTheDocument();
   });
 });

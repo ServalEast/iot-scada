@@ -129,8 +129,17 @@ export function WorkspaceSwitcher({ workspaceName, activeWorkspaceId }: Workspac
         setMenuOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handlePointerDown);
-    return () => document.removeEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [menuOpen]);
 
   const handleSelect = (targetId: string) => {
@@ -193,6 +202,18 @@ export function WorkspaceSwitcher({ workspaceName, activeWorkspaceId }: Workspac
                 </button>
               );
             })}
+            <div className="my-1 border-t border-line" />
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                setCreateOpen(true);
+              }}
+              className="flex w-full items-center rounded-md px-2.5 py-2 text-left text-xs font-medium text-brand transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              + 新建 Workspace
+            </button>
           </div>
         ) : null}
       </div>
@@ -202,17 +223,6 @@ export function WorkspaceSwitcher({ workspaceName, activeWorkspaceId }: Workspac
           {activateMutation.error.message}
         </p>
       ) : null}
-
-      <button
-        type="button"
-        onClick={() => {
-          setMenuOpen(false);
-          setCreateOpen(true);
-        }}
-        className="mt-2 flex h-7 w-full items-center gap-1 rounded-sm px-2 text-xs font-medium text-brand transition-colors hover:text-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        + 新建 Workspace
-      </button>
 
       {createOpen ? <CreateWorkspaceDialog onClose={() => setCreateOpen(false)} /> : null}
     </>
