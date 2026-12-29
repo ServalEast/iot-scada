@@ -29,6 +29,13 @@
       "when": 1798547292516,
       "tag": "0003_add-gateway-table",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798548113553,
+      "tag": "0004_add-device-and-tag-tables",
+      "breakpoints": true
     }
   ]
 }

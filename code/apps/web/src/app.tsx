@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/app-shell';
 import { RequireAuth } from '@/components/require-auth';
 import { AuthPage } from '@/pages/auth-page';
+import { DeviceDetailPage } from '@/pages/device-detail-page';
+import { GatewayDetailPage } from '@/pages/gateway-detail-page';
 import { GatewaysPage } from '@/pages/gateways-page';
 import { InvitationPage } from '@/pages/invitation-page';
 import { MembersPage } from '@/pages/members-page';
@@ -30,6 +32,8 @@ export default function App() {
       >
         <Route index element={<MembersPage />} />
         <Route path="gateways" element={<GatewaysPage />} />
+        <Route path="gateways/:gatewayId" element={<GatewayDetailPage />} />
+        <Route path="gateways/:gatewayId/devices/:deviceId" element={<DeviceDetailPage />} />
         <Route path="settings" element={<WorkspaceSettingsPage />} />
         <Route path="profile" element={<ProfilePage />} />
       </Route>

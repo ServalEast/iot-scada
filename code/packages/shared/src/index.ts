@@ -237,4 +237,5 @@ export const changePasswordResponseSchema = z.object({
 
 export type ChangePasswordResponse = z.infer<typeof changePasswordResponseSchema>;
 
+export * from './devices';
 export * from './gateways';

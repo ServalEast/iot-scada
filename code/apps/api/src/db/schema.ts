@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  doublePrecision,
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 
 export const systemMeta = pgTable('system_meta', {
   key: text('key').primaryKey(),
@@ -156,6 +165,67 @@ export const gateway = pgTable(
     check(
       'gateway_acl_sync_status_check',
       sql`${table.aclSyncStatus} in ('synced', 'pending', 'needs_rotation', 'error')`,
+    ),
+  ],
+);
+
+export const device = pgTable(
+  'device',
+  {
+    id: text('id').primaryKey(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    gatewayId: text('gateway_id')
+      .notNull()
+      .references(() => gateway.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    key: text('key').notNull(),
+    description: text('description'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('device_workspace_id_idx').on(table.workspaceId),
+    index('device_gateway_id_idx').on(table.gatewayId),
+    uniqueIndex('device_gateway_key_unique').on(table.gatewayId, table.key),
+  ],
+);
+
+export const tag = pgTable(
+  'tag',
+  {
+    id: text('id').primaryKey(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    gatewayId: text('gateway_id')
+      .notNull()
+      .references(() => gateway.id, { onDelete: 'cascade' }),
+    deviceId: text('device_id')
+      .notNull()
+      .references(() => device.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    name: text('name').notNull(),
+    dataType: text('data_type').notNull(),
+    accessMode: text('access_mode').notNull().default('ro'),
+    unit: text('unit'),
+    min: doublePrecision('min'),
+    max: doublePrecision('max'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('tag_workspace_id_idx').on(table.workspaceId),
+    index('tag_gateway_id_idx').on(table.gatewayId),
+    index('tag_device_id_idx').on(table.deviceId),
+    // Canonical MQTT telemetry payload keys live in a flat per-Gateway namespace.
+    uniqueIndex('tag_gateway_key_unique').on(table.gatewayId, table.key),
+    check('tag_data_type_check', sql`${table.dataType} in ('number', 'boolean', 'string')`),
+    check('tag_access_mode_check', sql`${table.accessMode} in ('ro', 'rw')`),
+    check(
+      'tag_numeric_bounds_check',
+      sql`(${table.dataType} = 'number' and (${table.min} is null or ${table.max} is null or ${table.min} <= ${table.max})) or (${table.dataType} <> 'number' and ${table.min} is null and ${table.max} is null)`,
     ),
   ],
 );

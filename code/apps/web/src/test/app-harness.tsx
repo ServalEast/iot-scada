@@ -1,4 +1,11 @@
-import { buildGatewayTopics, type GatewaySummary } from '@iot-scada/shared';
+import {
+  buildGatewayRoleName,
+  buildGatewayTopics,
+  buildSampleTelemetryPayload,
+  type DeviceSummary,
+  type GatewaySummary,
+  type TagSummary,
+} from '@iot-scada/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -69,6 +76,8 @@ export interface ApiStubOptions {
   invitations?: StubInvitation[];
   invitationDetails?: Record<string, StubInvitationOutcome>;
   gateways?: GatewaySummary[];
+  devices?: DeviceSummary[];
+  tags?: TagSummary[];
   tagTotal?: number;
 }
 
@@ -206,8 +215,12 @@ export function installApiStub(options: ApiStubOptions = {}) {
     gateways: options.gateways
       ? options.gateways.map((g) => ({ ...g, topics: { ...g.topics } }))
       : [],
+    devices: options.devices ? options.devices.map((d) => ({ ...d })) : [],
+    tags: options.tags ? options.tags.map((t) => ({ ...t })) : [],
     tagTotal: options.tagTotal ?? 0,
     gatewayCounter: 0,
+    deviceCounter: 0,
+    tagCounter: 0,
   };
   const requests: ApiRequestRecord[] = [];
   let workspaceCounter = initialWorkspaces.length;
@@ -795,7 +808,29 @@ export function installApiStub(options: ApiStubOptions = {}) {
         return jsonResponse({ error: 'gateway_not_found', message: 'Gateway 不存在' }, 404);
       }
       if (method === 'GET') {
-        return jsonResponse({ gateway: target });
+        const scopedDevices = state.devices
+          .filter((d) => d.workspaceId === wsId && d.gatewayId === gwId)
+          .map((d) => {
+            const devTags = state.tags.filter((t) => t.deviceId === d.id);
+            return {
+              ...d,
+              tagCount: devTags.length || d.tagCount,
+              writableTagCount:
+                devTags.length > 0
+                  ? devTags.filter((t) => t.accessMode === 'rw').length
+                  : d.writableTagCount,
+            };
+          });
+        const gwTags = state.tags.filter((t) => t.workspaceId === wsId && t.gatewayId === gwId);
+        return jsonResponse({
+          gateway: { ...target, deviceCount: scopedDevices.length || target.deviceCount },
+          broker: { host: 'localhost', port: 1883 },
+          aclRoleName: buildGatewayRoleName(wsId, gwId),
+          samplePayload: buildSampleTelemetryPayload(
+            gwTags.map((t) => ({ key: t.key, dataType: t.dataType, min: t.min, max: t.max })),
+          ),
+          devices: scopedDevices,
+        });
       }
       if (state.workspace.role === 'Viewer') {
         return forbiddenError();
@@ -812,6 +847,244 @@ export function installApiStub(options: ApiStubOptions = {}) {
         return jsonResponse({ gateway: target });
       }
       state.gateways = state.gateways.filter((g) => !(g.workspaceId === wsId && g.id === gwId));
+      state.devices = state.devices.filter(
+        (d) => !(d.workspaceId === wsId && d.gatewayId === gwId),
+      );
+      state.tags = state.tags.filter((t) => !(t.workspaceId === wsId && t.gatewayId === gwId));
+      return jsonResponse({ success: true });
+    }
+
+    const devicesMatch = url.pathname.match(
+      /^\/api\/workspaces\/([^/]+)\/gateways\/([^/]+)\/devices$/,
+    );
+    if (devicesMatch && (method === 'GET' || method === 'POST')) {
+      if (!state.signedIn) {
+        return authError();
+      }
+      const wsId = decodeSegment(devicesMatch[1]!);
+      const gwId = decodeSegment(devicesMatch[2]!);
+      if (!state.workspace || wsId !== state.workspace.id) {
+        return forbiddenError();
+      }
+      const gw = state.gateways.find((g) => g.workspaceId === wsId && g.id === gwId);
+      if (!gw) {
+        return jsonResponse({ error: 'gateway_not_found', message: 'Gateway 不存在' }, 404);
+      }
+      if (method === 'GET') {
+        const scopedDevices = state.devices.filter(
+          (d) => d.workspaceId === wsId && d.gatewayId === gwId,
+        );
+        return jsonResponse({ devices: scopedDevices });
+      }
+      if (state.workspace.role === 'Viewer') {
+        return forbiddenError();
+      }
+      const key = typeof body?.key === 'string' ? body.key.trim() : '';
+      if (state.devices.some((d) => d.gatewayId === gwId && d.key === key)) {
+        return jsonResponse(
+          { error: 'duplicate_key', message: `当前 Gateway 下已存在 Key 为「${key}」的 Device` },
+          409,
+        );
+      }
+      state.deviceCounter += 1;
+      const now = new Date().toISOString();
+      const device: DeviceSummary = {
+        id: `dev-stub-${state.deviceCounter}`,
+        workspaceId: wsId,
+        gatewayId: gwId,
+        name: typeof body?.name === 'string' ? body.name.trim() : key,
+        key,
+        description: typeof body?.description === 'string' ? body.description.trim() || null : null,
+        tagCount: 0,
+        writableTagCount: 0,
+        lastReportedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      state.devices.push(device);
+      return jsonResponse({ device }, 201);
+    }
+
+    const deviceItemMatch = url.pathname.match(
+      /^\/api\/workspaces\/([^/]+)\/gateways\/([^/]+)\/devices\/([^/]+)$/,
+    );
+    if (deviceItemMatch && (method === 'GET' || method === 'PATCH' || method === 'DELETE')) {
+      if (!state.signedIn) {
+        return authError();
+      }
+      const wsId = decodeSegment(deviceItemMatch[1]!);
+      const gwId = decodeSegment(deviceItemMatch[2]!);
+      const devId = decodeSegment(deviceItemMatch[3]!);
+      if (!state.workspace || wsId !== state.workspace.id) {
+        return forbiddenError();
+      }
+      const gw = state.gateways.find((g) => g.workspaceId === wsId && g.id === gwId);
+      const dev = state.devices.find(
+        (d) => d.workspaceId === wsId && d.gatewayId === gwId && d.id === devId,
+      );
+      if (!gw || !dev) {
+        return jsonResponse({ error: 'device_not_found', message: 'Device 不存在' }, 404);
+      }
+      if (method === 'GET') {
+        const devTags = state.tags.filter((t) => t.deviceId === dev.id);
+        return jsonResponse({
+          gateway: gw,
+          device: {
+            ...dev,
+            tagCount: devTags.length,
+            writableTagCount: devTags.filter((t) => t.accessMode === 'rw').length,
+          },
+          tags: devTags,
+        });
+      }
+      if (state.workspace.role === 'Viewer') {
+        return forbiddenError();
+      }
+      if (method === 'PATCH') {
+        const nextKey = typeof body?.key === 'string' ? body.key.trim() : dev.key;
+        if (
+          state.devices.some((d) => d.gatewayId === gwId && d.id !== devId && d.key === nextKey)
+        ) {
+          return jsonResponse(
+            {
+              error: 'duplicate_key',
+              message: `当前 Gateway 下已存在 Key 为「${nextKey}」的 Device`,
+            },
+            409,
+          );
+        }
+        dev.key = nextKey;
+        if (typeof body?.name === 'string') dev.name = body.name.trim();
+        if (body?.description === null || typeof body?.description === 'string') {
+          dev.description =
+            typeof body.description === 'string' ? body.description.trim() || null : null;
+        }
+        dev.updatedAt = new Date().toISOString();
+        return jsonResponse({ device: dev });
+      }
+      state.devices = state.devices.filter((d) => d.id !== devId);
+      state.tags = state.tags.filter((t) => t.deviceId !== devId);
+      return jsonResponse({ success: true });
+    }
+
+    const tagsMatch = url.pathname.match(
+      /^\/api\/workspaces\/([^/]+)\/gateways\/([^/]+)\/devices\/([^/]+)\/tags$/,
+    );
+    if (tagsMatch && (method === 'GET' || method === 'POST')) {
+      if (!state.signedIn) {
+        return authError();
+      }
+      const wsId = decodeSegment(tagsMatch[1]!);
+      const gwId = decodeSegment(tagsMatch[2]!);
+      const devId = decodeSegment(tagsMatch[3]!);
+      if (!state.workspace || wsId !== state.workspace.id) {
+        return forbiddenError();
+      }
+      const dev = state.devices.find(
+        (d) => d.workspaceId === wsId && d.gatewayId === gwId && d.id === devId,
+      );
+      if (!dev) {
+        return jsonResponse({ error: 'device_not_found', message: 'Device 不存在' }, 404);
+      }
+      if (method === 'GET') {
+        return jsonResponse({ tags: state.tags.filter((t) => t.deviceId === devId) });
+      }
+      if (state.workspace.role === 'Viewer') {
+        return forbiddenError();
+      }
+      const key = typeof body?.key === 'string' ? body.key.trim() : '';
+      if (state.tags.some((t) => t.gatewayId === gwId && t.key === key)) {
+        return jsonResponse(
+          {
+            error: 'duplicate_key',
+            message: `当前 Gateway 遥测命名空间下已存在 Key 为「${key}」的 Tag`,
+          },
+          409,
+        );
+      }
+      state.tagCounter += 1;
+      const now = new Date().toISOString();
+      const dataType = (body?.dataType as TagSummary['dataType']) ?? 'number';
+      const tag: TagSummary = {
+        id: `tag-stub-${state.tagCounter}`,
+        workspaceId: wsId,
+        gatewayId: gwId,
+        deviceId: devId,
+        key,
+        name: typeof body?.name === 'string' ? body.name.trim() : key,
+        dataType,
+        accessMode: (body?.accessMode as TagSummary['accessMode']) ?? 'ro',
+        unit: typeof body?.unit === 'string' ? body.unit.trim() || null : null,
+        min: dataType === 'number' && typeof body?.min === 'number' ? body.min : null,
+        max: dataType === 'number' && typeof body?.max === 'number' ? body.max : null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      state.tags.push(tag);
+      return jsonResponse({ tag }, 201);
+    }
+
+    const tagItemMatch = url.pathname.match(
+      /^\/api\/workspaces\/([^/]+)\/gateways\/([^/]+)\/devices\/([^/]+)\/tags\/([^/]+)$/,
+    );
+    if (tagItemMatch && (method === 'PATCH' || method === 'DELETE')) {
+      if (!state.signedIn) {
+        return authError();
+      }
+      const wsId = decodeSegment(tagItemMatch[1]!);
+      const gwId = decodeSegment(tagItemMatch[2]!);
+      const devId = decodeSegment(tagItemMatch[3]!);
+      const tagId = decodeSegment(tagItemMatch[4]!);
+      if (!state.workspace || wsId !== state.workspace.id) {
+        return forbiddenError();
+      }
+      const targetTag = state.tags.find(
+        (t) =>
+          t.workspaceId === wsId && t.gatewayId === gwId && t.deviceId === devId && t.id === tagId,
+      );
+      if (!targetTag) {
+        return jsonResponse({ error: 'tag_not_found', message: 'Tag 不存在' }, 404);
+      }
+      if (state.workspace.role === 'Viewer') {
+        return forbiddenError();
+      }
+      if (method === 'PATCH') {
+        const nextKey = typeof body?.key === 'string' ? body.key.trim() : targetTag.key;
+        if (state.tags.some((t) => t.gatewayId === gwId && t.id !== tagId && t.key === nextKey)) {
+          return jsonResponse(
+            {
+              error: 'duplicate_key',
+              message: `当前 Gateway 遥测命名空间下已存在 Key 为「${nextKey}」的 Tag`,
+            },
+            409,
+          );
+        }
+        targetTag.key = nextKey;
+        if (typeof body?.name === 'string') targetTag.name = body.name.trim();
+        if (
+          body?.dataType === 'number' ||
+          body?.dataType === 'boolean' ||
+          body?.dataType === 'string'
+        ) {
+          targetTag.dataType = body.dataType;
+        }
+        if (body?.accessMode === 'ro' || body?.accessMode === 'rw') {
+          targetTag.accessMode = body.accessMode;
+        }
+        if (body?.unit === null || typeof body?.unit === 'string') {
+          targetTag.unit = typeof body.unit === 'string' ? body.unit.trim() || null : null;
+        }
+        if (targetTag.dataType === 'number') {
+          targetTag.min = typeof body?.min === 'number' ? body.min : null;
+          targetTag.max = typeof body?.max === 'number' ? body.max : null;
+        } else {
+          targetTag.min = null;
+          targetTag.max = null;
+        }
+        targetTag.updatedAt = new Date().toISOString();
+        return jsonResponse({ tag: targetTag });
+      }
+      state.tags = state.tags.filter((t) => t.id !== tagId);
       return jsonResponse({ success: true });
     }
 

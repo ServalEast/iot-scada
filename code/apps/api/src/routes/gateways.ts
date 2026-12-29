@@ -1,13 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import {
+  buildGatewayRoleName,
   buildGatewayTopics,
+  buildSampleTelemetryPayload,
   createGatewaySchema,
   gatewayAclSyncStatusSchema,
   gatewayCredentialStateSchema,
   gatewayStatusFilterSchema,
+  tagDataTypeSchema,
   updateGatewaySchema,
   type DeleteGatewayResponse,
   type GatewayCredentialsResponse,
+  type GatewayDetailResponse,
   type GatewayListResponse,
   type GatewayResponse,
   type GatewaySummary,
@@ -32,6 +36,7 @@ import type { MqttBroker } from '../broker/types';
 import type { Database } from '../db/client';
 import * as schema from '../db/schema';
 import { getMqttPublicEndpoint, type MqttPublicEndpoint } from '../env';
+import { defaultGatewayStatsProvider, loadGatewayDevicesWithStats } from './devices';
 
 export interface GatewayWorkspaceStats {
   deviceTotal: number;
@@ -40,19 +45,13 @@ export interface GatewayWorkspaceStats {
 }
 
 /**
- * Extension seam for M2-4 (#23): once Device and Tag tables are introduced,
- * callers can provide real per-Gateway Device counts and Workspace Tag totals.
+ * Extension seam for M2-4 (#23): defaults to querying real Device/Tag counts,
+ * while remaining injectable for tests.
  */
 export type GatewayStatsProvider = (
   db: Database,
   workspaceId: string,
 ) => Promise<GatewayWorkspaceStats>;
-
-const emptyStatsProvider: GatewayStatsProvider = async () => ({
-  deviceTotal: 0,
-  tagTotal: 0,
-  deviceCountsByGateway: new Map(),
-});
 
 export interface GatewayRouteDependencies {
   db: Database;
@@ -184,7 +183,7 @@ export function createGatewayRoutes({
   auth,
   broker,
   mqttEndpoint,
-  statsProvider = emptyStatsProvider,
+  statsProvider = defaultGatewayStatsProvider,
 }: GatewayRouteDependencies) {
   const endpoint = () => mqttEndpoint ?? getMqttPublicEndpoint();
 
@@ -282,9 +281,35 @@ export function createGatewayRoutes({
         return c.json({ error: 'gateway_not_found', message: 'Gateway 不存在或已被删除' }, 404);
       }
 
-      const stats = await statsProvider(db, workspaceId);
-      const body: GatewayResponse = {
-        gateway: toGatewaySummary(row, stats.deviceCountsByGateway.get(row.id) ?? 0),
+      const [devices, sampleTagRows] = await Promise.all([
+        loadGatewayDevicesWithStats(db, workspaceId, gatewayId),
+        db
+          .select({
+            key: schema.tag.key,
+            dataType: schema.tag.dataType,
+            min: schema.tag.min,
+            max: schema.tag.max,
+          })
+          .from(schema.tag)
+          .where(and(eq(schema.tag.workspaceId, workspaceId), eq(schema.tag.gatewayId, gatewayId)))
+          .orderBy(asc(schema.tag.createdAt), asc(schema.tag.id))
+          .limit(3),
+      ]);
+
+      const samplePayload = buildSampleTelemetryPayload(
+        sampleTagRows.map((t) => ({
+          key: t.key,
+          dataType: tagDataTypeSchema.parse(t.dataType),
+          min: t.min,
+          max: t.max,
+        })),
+      );
+      const body: GatewayDetailResponse = {
+        gateway: toGatewaySummary(row, devices.length),
+        broker: endpoint(),
+        aclRoleName: buildGatewayRoleName(row.workspaceId, row.id),
+        samplePayload,
+        devices,
       };
       return c.json(body, 200);
     })
