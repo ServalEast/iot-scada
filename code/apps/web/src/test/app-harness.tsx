@@ -71,7 +71,7 @@ export interface ApiStubOptions {
 
 export const stubUser: StubUser = {
   id: 'user-1',
-  name: '林工',
+  name: '周站长',
   email: 'owner@example.com',
 };
 
