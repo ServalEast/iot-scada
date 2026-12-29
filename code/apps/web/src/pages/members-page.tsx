@@ -12,6 +12,7 @@ import { useMemo, useState } from 'react';
 import { Modal } from '@/components/modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { InfoTooltip } from '@/components/ui/info-tooltip';
 import { fetchMe, meQueryKey, workspaceMembersQueryKey, workspacesQueryKey } from '@/lib/api';
 import { sessionQueryKey } from '@/lib/auth';
 import { copyToClipboard } from '@/lib/clipboard';
@@ -429,35 +430,75 @@ function MembersPageContent({ me }: { me: MeResponse }) {
 
   return (
     <div className="mx-auto w-full max-w-[1128px]">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold leading-tight text-ink">成员与邀请管理</h1>
-          <p className="mt-1.5 text-[13px] text-ink-secondary">
-            管理当前 Workspace 的 Member、Role 与可复制 Invitation 链接
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line">
+        <div className="flex items-center gap-7">
+          <div role="tablist" aria-label="成员与邀请" className="flex gap-7">
+            <button
+              type="button"
+              role="tab"
+              id="members-tab"
+              aria-selected={activeTab === 'members'}
+              aria-controls="members-panel"
+              onClick={() => setActiveTab('members')}
+              className={cn(
+                'relative -mb-px pb-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                activeTab === 'members'
+                  ? 'font-semibold text-brand after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:bg-brand'
+                  : 'font-medium text-ink-secondary hover:text-ink',
+              )}
+            >
+              {`成员 (${members.length})`}
+            </button>
+            {isOwner ? (
+              <button
+                type="button"
+                role="tab"
+                id="invitations-tab"
+                aria-selected={activeTab === 'invitations'}
+                aria-controls="invitations-panel"
+                onClick={() => setActiveTab('invitations')}
+                className={cn(
+                  'relative -mb-px pb-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  activeTab === 'invitations'
+                    ? 'font-semibold text-brand after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:bg-brand'
+                    : 'font-medium text-ink-secondary hover:text-ink',
+                )}
+              >
+                {`有效邀请 (${invitations.length})`}
+              </button>
+            ) : null}
+          </div>
+          <InfoTooltip
+            label="成员与所有权说明"
+            content="每个 Workspace 有且仅有一名 Owner；如需变更 Owner，请前往「空间设置」发起所有权转让。"
+            className="mb-2"
+          />
         </div>
-        {isOwner ? (
-          <Button
-            type="button"
-            onClick={() => {
-              setInviteInitialExpiry(new Date(Date.now() + INVITATION_TTL_DAYS * DAY_MS));
-              setInviteModalOpen(true);
-            }}
-            className="h-10 rounded-lg bg-brand-solid px-4 text-[13px] font-medium text-white hover:bg-brand-solid-hover"
-          >
-            <Link aria-hidden="true" className="size-3.5" />+ 生成邀请链接
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={leaveMutation.isPending}
-            onClick={() => leaveMutation.mutate()}
-            className="h-10 rounded-lg border border-line bg-surface px-4 text-[13px] font-medium text-danger hover:bg-danger-soft"
-          >
-            {leaveMutation.isPending ? '退出中…' : '退出空间'}
-          </Button>
-        )}
+
+        <div className="pb-2">
+          {isOwner ? (
+            <Button
+              type="button"
+              onClick={() => {
+                setInviteInitialExpiry(new Date(Date.now() + INVITATION_TTL_DAYS * DAY_MS));
+                setInviteModalOpen(true);
+              }}
+              className="h-9 rounded-lg bg-brand-solid px-4 text-[13px] font-medium text-white hover:bg-brand-solid-hover"
+            >
+              + 生成邀请链接
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={leaveMutation.isPending}
+              onClick={() => leaveMutation.mutate()}
+              className="h-9 rounded-lg border border-line bg-surface px-4 text-[13px] font-medium text-danger hover:bg-danger-soft"
+            >
+              {leaveMutation.isPending ? '退出中…' : '退出空间'}
+            </Button>
+          )}
+        </div>
       </div>
 
       {statusMessage ? (
@@ -476,43 +517,6 @@ function MembersPageContent({ me }: { me: MeResponse }) {
           {actionError}
         </p>
       ) : null}
-
-      <div role="tablist" aria-label="成员与邀请" className="mt-5 flex gap-7 border-b border-line">
-        <button
-          type="button"
-          role="tab"
-          id="members-tab"
-          aria-selected={activeTab === 'members'}
-          aria-controls="members-panel"
-          onClick={() => setActiveTab('members')}
-          className={cn(
-            'relative -mb-px pb-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            activeTab === 'members'
-              ? 'font-semibold text-brand after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:bg-brand'
-              : 'font-medium text-ink-secondary hover:text-ink',
-          )}
-        >
-          {`成员 (${members.length})`}
-        </button>
-        {isOwner ? (
-          <button
-            type="button"
-            role="tab"
-            id="invitations-tab"
-            aria-selected={activeTab === 'invitations'}
-            aria-controls="invitations-panel"
-            onClick={() => setActiveTab('invitations')}
-            className={cn(
-              'relative -mb-px pb-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              activeTab === 'invitations'
-                ? 'font-semibold text-brand after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:bg-brand'
-                : 'font-medium text-ink-secondary hover:text-ink',
-            )}
-          >
-            {`有效邀请 (${invitations.length})`}
-          </button>
-        ) : null}
-      </div>
 
       {activeTab === 'members' ? (
         <div role="tabpanel" id="members-panel" aria-labelledby="members-tab" className="mt-5">
@@ -549,10 +553,6 @@ function MembersPageContent({ me }: { me: MeResponse }) {
                 ))}
               </tbody>
             </table>
-            <p className="border-t border-line px-6 py-4 text-xs leading-relaxed text-ink-secondary">
-              说明：每个 Workspace 有且仅有一名 Owner；如需变更
-              Owner，请前往「空间设置」发起所有权转让。
-            </p>
           </section>
         </div>
       ) : (

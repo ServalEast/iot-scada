@@ -95,9 +95,7 @@ describe('Auth screen', () => {
     await user.type(within(form).getByLabelText('密码'), STUB_PASSWORD);
     await user.click(within(form).getByRole('button', { name: '登录' }));
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: '成员 (3)' })).toBeInTheDocument();
 
     const signInRequests = requestsTo(stub.requests, 'POST', '/api/auth/sign-in/email');
     expect(signInRequests).toHaveLength(1);
@@ -106,10 +104,10 @@ describe('Auth screen', () => {
       password: STUB_PASSWORD,
     });
 
-    const userChip = await screen.findByLabelText('当前用户');
-    expect(within(userChip).getByText('林工')).toBeInTheDocument();
-    expect(within(userChip).getByText('Owner')).toBeInTheDocument();
-    expect(await screen.findAllByText(/默认 Workspace/)).not.toHaveLength(0);
+    const userTrigger = await screen.findByRole('button', { name: '当前用户' });
+    expect(within(userTrigger).getByText('周站长')).toBeInTheDocument();
+    expect(within(userTrigger).getByText('Owner')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '默认 Workspace' })).toBeInTheDocument();
   });
 
   it('shows a Chinese error message when login credentials are rejected', async () => {
@@ -143,9 +141,7 @@ describe('Auth screen', () => {
     await user.type(within(form).getByLabelText('密码'), STUB_PASSWORD);
     await user.click(within(form).getByRole('button', { name: '注册' }));
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: '成员 (3)' })).toBeInTheDocument();
 
     const signUpRequests = requestsTo(stub.requests, 'POST', '/api/auth/sign-up/email');
     expect(signUpRequests).toHaveLength(1);
@@ -155,9 +151,9 @@ describe('Auth screen', () => {
       password: STUB_PASSWORD,
     });
 
-    const userChip = await screen.findByLabelText('当前用户');
-    expect(within(userChip).getByText('王工')).toBeInTheDocument();
-    expect(await screen.findAllByText(/默认 Workspace/)).not.toHaveLength(0);
+    const userTrigger = await screen.findByRole('button', { name: '当前用户' });
+    expect(within(userTrigger).getByText('王工')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '默认 Workspace' })).toBeInTheDocument();
   });
 
   it('shows a clean duplicate-email error on registration', async () => {
@@ -181,9 +177,7 @@ describe('Auth screen', () => {
   it('redirects authenticated Users from the Auth screen to the App Shell', async () => {
     renderApp({ signedIn: true, route: '/login' });
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: '成员与邀请管理' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: '成员 (3)' })).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByRole('heading', { level: 1, name: '欢迎回来' })).not.toBeInTheDocument();
     });
