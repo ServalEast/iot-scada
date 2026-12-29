@@ -263,3 +263,46 @@ export const telemetry = pgTable(
     ),
   ],
 );
+
+export const command = pgTable(
+  'command',
+  {
+    id: text('id').primaryKey(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    gatewayId: text('gateway_id')
+      .notNull()
+      .references(() => gateway.id, { onDelete: 'cascade' }),
+    deviceId: text('device_id')
+      .notNull()
+      .references(() => device.id, { onDelete: 'cascade' }),
+    tagId: text('tag_id')
+      .notNull()
+      .references(() => tag.id, { onDelete: 'cascade' }),
+    issuedByUserId: text('issued_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    valueNum: doublePrecision('value_num'),
+    valueBool: boolean('value_bool'),
+    valueText: text('value_text'),
+    status: text('status').notNull().default('pending'),
+    errorReason: text('error_reason'),
+    issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('command_device_issued_idx').on(table.deviceId, table.issuedAt.desc()),
+    index('command_workspace_gateway_idx').on(table.workspaceId, table.gatewayId),
+    index('command_status_sent_idx').on(table.status, table.sentAt),
+    check(
+      'command_status_check',
+      sql`${table.status} in ('pending', 'sent', 'succeeded', 'failed', 'timeout')`,
+    ),
+    check(
+      'command_single_value_check',
+      sql`num_nonnulls(${table.valueNum}, ${table.valueBool}, ${table.valueText}) = 1`,
+    ),
+  ],
+);

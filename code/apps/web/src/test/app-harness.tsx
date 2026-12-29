@@ -3,6 +3,7 @@ import {
   buildGatewayTopics,
   buildSampleTelemetryPayload,
   telemetryRangeToMs,
+  type CommandSummary,
   type DeviceLatestTelemetryResponse,
   type DeviceSummary,
   type GatewaySummary,
@@ -85,6 +86,7 @@ export interface ApiStubOptions {
   tagTotal?: number;
   latestTelemetry?: Record<string, DeviceLatestTelemetryResponse>;
   telemetryHistory?: Record<string, Partial<Record<TelemetryRange, TagTelemetryHistoryResponse>>>;
+  commands?: CommandSummary[];
 }
 
 export const stubUser: StubUser = {
@@ -226,9 +228,11 @@ export function installApiStub(options: ApiStubOptions = {}) {
     tagTotal: options.tagTotal ?? 0,
     latestTelemetry: options.latestTelemetry ?? {},
     telemetryHistory: options.telemetryHistory ?? {},
+    commands: options.commands ? options.commands.map((cmd) => ({ ...cmd })) : [],
     gatewayCounter: 0,
     deviceCounter: 0,
     tagCounter: 0,
+    commandCounter: 0,
   };
   const requests: ApiRequestRecord[] = [];
   let workspaceCounter = initialWorkspaces.length;
@@ -973,6 +977,102 @@ export function installApiStub(options: ApiStubOptions = {}) {
       state.devices = state.devices.filter((d) => d.id !== devId);
       state.tags = state.tags.filter((t) => t.deviceId !== devId);
       return jsonResponse({ success: true });
+    }
+
+    const deviceCommandsMatch = url.pathname.match(
+      /^\/api\/workspaces\/([^/]+)\/gateways\/([^/]+)\/devices\/([^/]+)\/commands$/,
+    );
+    if (deviceCommandsMatch && (method === 'GET' || method === 'POST')) {
+      if (!state.signedIn) {
+        return authError();
+      }
+      const wsId = decodeSegment(deviceCommandsMatch[1]!);
+      const gwId = decodeSegment(deviceCommandsMatch[2]!);
+      const devId = decodeSegment(deviceCommandsMatch[3]!);
+      if (!state.workspace || wsId !== state.workspace.id) {
+        return forbiddenError();
+      }
+      const dev = state.devices.find(
+        (d) => d.workspaceId === wsId && d.gatewayId === gwId && d.id === devId,
+      );
+      if (!dev) {
+        return jsonResponse({ error: 'device_not_found', message: 'Device 不存在' }, 404);
+      }
+      if (method === 'GET') {
+        const scoped = state.commands.filter(
+          (c) => c.workspaceId === wsId && c.gatewayId === gwId && c.deviceId === devId,
+        );
+        return jsonResponse({ commands: scoped });
+      }
+      if (state.workspace.role === 'Viewer') {
+        return jsonResponse(
+          { error: 'forbidden', message: 'Viewer 为只读角色，无权下发控制指令' },
+          403,
+        );
+      }
+      const tagId = typeof body?.tagId === 'string' ? body.tagId : '';
+      const targetTag = state.tags.find(
+        (t) =>
+          t.workspaceId === wsId && t.gatewayId === gwId && t.deviceId === devId && t.id === tagId,
+      );
+      if (!targetTag) {
+        return jsonResponse({ error: 'tag_not_found', message: 'Tag 不存在' }, 404);
+      }
+      if (targetTag.accessMode !== 'rw') {
+        return jsonResponse({ error: 'tag_readonly', message: '只读点位不允许下发控制指令' }, 400);
+      }
+      const value = body?.value;
+      if (targetTag.dataType === 'number') {
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
+          return jsonResponse(
+            { error: 'invalid_value_type', message: '设定值类型不匹配，期望 number' },
+            400,
+          );
+        }
+        if (
+          (targetTag.min !== null && value < targetTag.min) ||
+          (targetTag.max !== null && value > targetTag.max)
+        ) {
+          const rangeLabel = `${targetTag.min ?? ''} ~ ${targetTag.max ?? ''}${targetTag.unit ? ` ${targetTag.unit}` : ''}`;
+          return jsonResponse(
+            { error: 'value_out_of_range', message: `超出允许范围（${rangeLabel}）` },
+            400,
+          );
+        }
+      } else if (targetTag.dataType === 'boolean' && typeof value !== 'boolean') {
+        return jsonResponse(
+          { error: 'invalid_value_type', message: '设定值类型不匹配，期望 boolean' },
+          400,
+        );
+      } else if (targetTag.dataType === 'string' && typeof value !== 'string') {
+        return jsonResponse(
+          { error: 'invalid_value_type', message: '设定值类型不匹配，期望 string' },
+          400,
+        );
+      }
+      state.commandCounter += 1;
+      const now = new Date().toISOString();
+      const command: CommandSummary = {
+        id: `cmd_stub_${state.commandCounter}`,
+        workspaceId: wsId,
+        gatewayId: gwId,
+        deviceId: devId,
+        tagId: targetTag.id,
+        tagKey: targetTag.key,
+        tagName: targetTag.name,
+        tagDataType: targetTag.dataType,
+        tagUnit: targetTag.unit,
+        issuedByUserId: state.user.id,
+        actorName: state.user.name,
+        value: value as number | boolean | string,
+        status: 'sent',
+        errorReason: null,
+        issuedAt: now,
+        sentAt: now,
+        completedAt: null,
+      };
+      state.commands = [command, ...state.commands];
+      return jsonResponse({ command }, 201);
     }
 
     const deviceLatestMatch = url.pathname.match(

@@ -105,4 +105,21 @@ describe('Drizzle migrations', () => {
     )?.indexdef;
     expect(wsIdxDef).toContain('ts DESC');
   });
+
+  it('creates the command table with status and single-value check constraints', async () => {
+    const tableResult = await pool.query<{ table_name: string | null }>(
+      "select to_regclass('public.command') as table_name",
+    );
+    expect(tableResult.rows[0]?.table_name).toBe('command');
+
+    const checkResult = await pool.query<{ conname: string }>(
+      `select conname
+       from pg_constraint
+       where conrelid = 'public.command'::regclass and contype = 'c'
+       order by conname`,
+    );
+    const names = checkResult.rows.map((r) => r.conname);
+    expect(names).toContain('command_status_check');
+    expect(names).toContain('command_single_value_check');
+  });
 });
