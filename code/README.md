@@ -22,10 +22,22 @@ Application workspace for iot-scada. All application source, package manifests, 
 cd code
 cp .env.example .env
 pnpm install
-pnpm db:up
+docker compose up -d --wait
 pnpm db:migrate
 pnpm db:seed
 pnpm dev
+```
+
+In a second terminal (from `code/`), launch the direct MQTT wastewater-treatment plant simulator:
+
+```bash
+pnpm sim:start
+```
+
+To verify the full M2 stack (TimescaleDB + Mosquitto + reconciliation + simulator + commands + LWT offline):
+
+```bash
+pnpm smoke:m2
 ```
 
 - Web app: http://localhost:5173
@@ -51,7 +63,7 @@ or pass `-c shared_preload_libraries=timescaledb -c timescaledb.telemetry_level=
 
 ## Demo seed
 
-`pnpm db:seed` is idempotent and prepares the `城东污水处理站` sample Workspace with three demo Members who can sign in through Better Auth:
+`pnpm db:seed` is idempotent and prepares the `城东污水处理站` sample Workspace with three demo Members (`Owner`, `Editor`, `Viewer`) and the demo Gateway (`gw_cd_main_01`, 3 Devices, 12 Tags) for `pnpm sim:start`:
 
 | Role     | Email                | Password       | Display name |
 | -------- | -------------------- | -------------- | ------------ |
@@ -65,17 +77,19 @@ See the [root README](../README.md) for the full quickstart, environment variabl
 
 Run from `code/`:
 
-| Command                             | Description                                      |
-| ----------------------------------- | ------------------------------------------------ |
-| `pnpm dev`                          | Start API and web dev servers                    |
-| `pnpm build`                        | Production build for all packages                |
-| `pnpm lint`                         | ESLint check                                     |
-| `pnpm format` / `pnpm format:check` | Write / verify Prettier formatting               |
-| `pnpm typecheck`                    | Strict TypeScript check for all packages         |
-| `pnpm test`                         | Run shared, API (real PostgreSQL), and web tests |
-| `pnpm db:up` / `pnpm db:down`       | Start / stop local PostgreSQL                    |
-| `pnpm db:generate`                  | Generate Drizzle migrations from schema changes  |
-| `pnpm db:migrate`                   | Apply Drizzle migrations to the database         |
-| `pnpm db:seed`                      | Idempotently seed the demo Workspace and Users   |
+| Command                             | Description                                                         |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| `pnpm dev`                          | Start API and web dev servers                                       |
+| `pnpm build`                        | Production build for all packages                                   |
+| `pnpm lint`                         | ESLint check                                                        |
+| `pnpm format` / `pnpm format:check` | Write / verify Prettier formatting                                  |
+| `pnpm typecheck`                    | Strict TypeScript check for all packages                            |
+| `pnpm test`                         | Run shared, API (real PostgreSQL), and web tests                    |
+| `pnpm db:up` / `pnpm db:down`       | Start / stop local PostgreSQL                                       |
+| `pnpm db:generate`                  | Generate Drizzle migrations from schema changes                     |
+| `pnpm db:migrate`                   | Apply Drizzle migrations to the database                            |
+| `pnpm db:seed`                      | Idempotently seed demo Workspace, Users, Gateway, Devices, and Tags |
+| `pnpm sim:start`                    | Start the direct MQTT wastewater-treatment plant simulator          |
+| `pnpm smoke:m2`                     | Run the local M2 end-to-end smoke check against TimescaleDB + MQTT  |
 
 Copy `.env.example` to `.env` when overriding defaults. Never commit real credentials.

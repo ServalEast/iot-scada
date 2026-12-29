@@ -22,10 +22,22 @@ iot-scada 应用工作区。所有应用源码、包清单与构建配置均位�
 cd code
 cp .env.example .env
 pnpm install
-pnpm db:up
+docker compose up -d --wait
 pnpm db:migrate
 pnpm db:seed
 pnpm dev
+```
+
+在第二个终端（`code/` 目录下）启动直连 MQTT 污水处理站模拟器：
+
+```bash
+pnpm sim:start
+```
+
+运行本地 M2 全链路冒烟验证（TimescaleDB + Mosquitto + DynSec 对账 + 模拟器 + 指令与 LWT 离线）：
+
+```bash
+pnpm smoke:m2
 ```
 
 - Web 应用：http://localhost:5173
@@ -51,7 +63,7 @@ pnpm db:migrate && pnpm db:seed
 
 ## 演示数据 seed
 
-`pnpm db:seed` 幂等执行，初始化 `城东污水处理站` 示例 Workspace 及三个可通过 Better Auth 登录的演示 Member：
+`pnpm db:seed` 幂等执行，初始化 `城东污水处理站` 示例 Workspace、三个演示 Member（`Owner`、`Editor`、`Viewer`）以及供 `pnpm sim:start` 直连的演示网关（`gw_cd_main_01`，3 台 Device、12 个 Tag）：
 
 | Role     | Email                | Password       | 显示名称 |
 | -------- | -------------------- | -------------- | -------- |
@@ -65,17 +77,19 @@ pnpm db:migrate && pnpm db:seed
 
 在 `code/` 目录下执行：
 
-| 命令                                | 说明                                           |
-| ----------------------------------- | ---------------------------------------------- |
-| `pnpm dev`                          | 同时启动 API 与 Web 开发服务器                 |
-| `pnpm build`                        | 构建所有包的生产产物                           |
-| `pnpm lint`                         | ESLint 检查                                    |
-| `pnpm format` / `pnpm format:check` | 写入 / 校验 Prettier 格式                      |
-| `pnpm typecheck`                    | 所有包的严格 TypeScript 类型检查               |
-| `pnpm test`                         | 运行 shared、API（真实 PostgreSQL）与 Web 测试 |
-| `pnpm db:up` / `pnpm db:down`       | 启动 / 停止本地 PostgreSQL                     |
-| `pnpm db:generate`                  | 根据 schema 变更生成 Drizzle 迁移              |
-| `pnpm db:migrate`                   | 对数据库执行 Drizzle 迁移                      |
-| `pnpm db:seed`                      | 幂等初始化演示 Workspace 与演示 User           |
+| 命令                                | 说明                                                  |
+| ----------------------------------- | ----------------------------------------------------- |
+| `pnpm dev`                          | 同时启动 API 与 Web 开发服务器                        |
+| `pnpm build`                        | 构建所有包的生产产物                                  |
+| `pnpm lint`                         | ESLint 检查                                           |
+| `pnpm format` / `pnpm format:check` | 写入 / 校验 Prettier 格式                             |
+| `pnpm typecheck`                    | 所有包的严格 TypeScript 类型检查                      |
+| `pnpm test`                         | 运行 shared、API（真实 PostgreSQL）与 Web 测试        |
+| `pnpm db:up` / `pnpm db:down`       | 启动 / 停止本地 PostgreSQL                            |
+| `pnpm db:generate`                  | 根据 schema 变更生成 Drizzle 迁移                     |
+| `pnpm db:migrate`                   | 对数据库执行 Drizzle 迁移                             |
+| `pnpm db:seed`                      | 幂等初始化演示 Workspace、账号、网关、设备与点位      |
+| `pnpm sim:start`                    | 启动直连 MQTT 污水处理站模拟器                        |
+| `pnpm smoke:m2`                     | 对真实 TimescaleDB + Mosquitto 运行 M2 端到端冒烟验证 |
 
 需要覆盖默认配置时，将 `.env.example` 复制为 `.env`。切勿提交真实凭据。

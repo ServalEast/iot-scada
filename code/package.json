@@ -19,7 +19,9 @@
     "db:down": "docker compose down",
     "db:generate": "pnpm --filter @iot-scada/api db:generate",
     "db:migrate": "pnpm --filter @iot-scada/api db:migrate",
-    "db:seed": "pnpm --filter @iot-scada/api db:seed"
+    "db:seed": "pnpm --filter @iot-scada/api db:seed",
+    "sim:start": "pnpm --filter @iot-scada/api sim:start",
+    "smoke:m2": "pnpm --filter @iot-scada/api smoke:m2"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

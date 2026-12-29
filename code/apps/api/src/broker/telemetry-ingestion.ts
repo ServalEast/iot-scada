@@ -87,6 +87,19 @@ export function registerTelemetryIngestion({
   now = () => new Date(),
 }: RegisterTelemetryIngestionOptions): () => void {
   let disposed = false;
+  const statusChains = new Map<string, Promise<void>>();
+
+  const enqueueStatusTask = (key: string, task: () => Promise<void>): Promise<void> => {
+    const previous = statusChains.get(key) ?? Promise.resolve();
+    const next = previous.catch(() => undefined).then(task);
+    statusChains.set(key, next);
+    void next.finally(() => {
+      if (statusChains.get(key) === next) {
+        statusChains.delete(key);
+      }
+    });
+    return next;
+  };
 
   const findScopedGateway = async (workspaceId: string, gatewayId: string) => {
     const [gw] = await db
@@ -299,7 +312,10 @@ export function registerTelemetryIngestion({
     }
     try {
       if (parsedTopic.kind === 'status') {
-        await handleStatusMessage(topic, parsedTopic.workspaceId, parsedTopic.gatewayId, payload);
+        const key = `${parsedTopic.workspaceId}/${parsedTopic.gatewayId}`;
+        await enqueueStatusTask(key, () =>
+          handleStatusMessage(topic, parsedTopic.workspaceId, parsedTopic.gatewayId, payload),
+        );
       } else {
         await handleTelemetryMessage(
           topic,
