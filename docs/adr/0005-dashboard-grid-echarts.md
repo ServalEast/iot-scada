@@ -14,4 +14,4 @@ The Grafana-style **Dashboard** uses **`react-grid-layout` (`^3.1`)** for its 12
 
 - Both grid layout and charting stay fully compatible with React 19.3 and cleanly follow light/dark theme tokens.
 - Adding new **Panel** types only requires registering a typed renderer component against the shared `Panel` schema in `packages/shared`.
-- In M3a (frontend-first phase), **Dashboard** and **Canvas** configurations persist to `localStorage` per `Workspace` with JSON import/export, backed by static JSON simulation datasets; M3b swaps the repository and data-source adapters to API persistence, TimescaleDB downsampling, and SSE live updates without rewriting the editors.
+- In M3a (frontend-first phase), **Dashboard** and **Canvas** configurations persist to `localStorage` per `Workspace` with JSON import/export, backed by a shared in-memory simulation store (four preset plant scenarios, multi-range history curves, optional 2-second live jitter, and cross-widget/panel write-back on interactive controls); M3b swaps the repository and data-source adapters to API persistence, TimescaleDB downsampling, and SSE live updates without rewriting the editors.

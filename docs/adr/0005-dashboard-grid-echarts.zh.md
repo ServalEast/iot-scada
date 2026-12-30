@@ -14,4 +14,4 @@
 
 - 栅格布局与图表渲染均原生兼容 React 19.3，并能直接跟随应用浅/深色主题令牌切换。
 - 后续扩展新 **Panel** 类型只需基于 `packages/shared` 的 `Panel` 契约注册新的渲染器组件。
-- 在 M3a（纯前端优先阶段），**Dashboard** 与 **Canvas** 配置按 `Workspace` 存入 `localStorage` 并支持 JSON 导入导出，业务数据由前端静态 JSON 多工况模拟驱动；M3b 只需替换存储与数据源适配层为后端 API、TimescaleDB 降采样与 SSE 实时推送，编辑器代码无需重写。
+- 在 M3a（纯前端优先阶段），**Dashboard** 与 **Canvas** 配置按 `Workspace` 存入 `localStorage` 并支持 JSON 导入导出，业务数据由前端共享模拟数据源驱动（内置 4 套情景切换、多时间窗历史曲线、可选 2 秒数值微波动，以及运行态点击泵/阀同步联动组态与图表）；M3b 只需替换存储与数据源适配层为后端 API、TimescaleDB 降采样与 SSE 实时推送，编辑器代码无需重写。
