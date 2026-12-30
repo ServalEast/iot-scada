@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/app-shell';
 import { RequireAuth } from '@/components/require-auth';
 import { AuthPage } from '@/pages/auth-page';
+import { CanvasesPage } from '@/pages/canvases-page';
+import { DashboardsPage } from '@/pages/dashboards-page';
 import { DeviceDetailPage } from '@/pages/device-detail-page';
 import { GatewayDetailPage } from '@/pages/gateway-detail-page';
 import { GatewaysPage } from '@/pages/gateways-page';
@@ -34,6 +36,8 @@ export default function App() {
         <Route path="gateways" element={<GatewaysPage />} />
         <Route path="gateways/:gatewayId" element={<GatewayDetailPage />} />
         <Route path="gateways/:gatewayId/devices/:deviceId" element={<DeviceDetailPage />} />
+        <Route path="canvases" element={<CanvasesPage />} />
+        <Route path="dashboards" element={<DashboardsPage />} />
         <Route path="settings" element={<WorkspaceSettingsPage />} />
         <Route path="profile" element={<ProfilePage />} />
       </Route>

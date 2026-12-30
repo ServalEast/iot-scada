@@ -279,6 +279,12 @@ importers:
       '@iot-scada/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@leafer-in/editor':
+        specifier: ^2.3.6
+        version: 2.3.6(@leafer-in/interface@2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6))(@leafer-in/resize@2.3.6(@leafer-in/interface@2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6))(@leafer-ui/draw@2.3.6)(@leafer-ui/interface@2.3.6))(@leafer-ui/core@2.3.6)(@leafer-ui/draw@2.3.6)(@leafer-ui/interface@2.3.6)
+      '@leafer-in/viewport':
+        specifier: ^2.3.6
+        version: 2.3.6(@leafer-in/interface@2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6))(@leafer-ui/core@2.3.6)(@leafer-ui/interface@2.3.6)
       '@radix-ui/react-slot':
         specifier: 1.5.6
         version: 1.5.6(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -297,9 +303,15 @@ importers:
       clsx:
         specifier: 2.1.1
         version: 2.1.1
+      echarts:
+        specifier: ^6.1.0
+        version: 6.1.0
       hono:
         specifier: 5.0.6
         version: 5.0.6
+      leafer-ui:
+        specifier: ^2.3.6
+        version: 2.3.6
       lucide-react:
         specifier: ^1.96.0
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
@@ -309,6 +321,9 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
+      react-grid-layout:
+        specifier: ^3.1.0
+        version: 3.1.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-hook-form:
         specifier: 7.94.0
         version: 7.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -1164,6 +1179,176 @@ packages:
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
+
+  '@leafer-in/editor@2.3.6':
+    resolution: {integrity: sha512-s6eg+ICuqo1u6TUkK3febtqXX9H+wK6Vlj3UoGDQRwyXEC/BBgCVsuWQPfegf1blyR/AjG/EgT07vbbqFlyoVQ==}
+    peerDependencies:
+      '@leafer-in/interface': ^2.3.6
+      '@leafer-in/resize': ^2.3.6
+      '@leafer-ui/core': ^2.3.6
+      '@leafer-ui/draw': ^2.3.6
+      '@leafer-ui/interface': ^2.3.6
+
+  '@leafer-in/interface@2.3.6':
+    resolution: {integrity: sha512-M6dXxaOE1ApXKAoK/TF4KdhCbWQ8cmhzpa8Or2o/hpILEe75bzo9OIQxGDOQ9F8ZzHrQBrafm7DhK5T3n1qa6w==}
+    peerDependencies:
+      '@leafer-ui/interface': ^2.3.6
+      '@leafer/interface': ^2.3.6
+
+  '@leafer-in/resize@2.3.6':
+    resolution: {integrity: sha512-WPU2eh8htLLqctJavf/7+7MZoSSne9vtDfEcbNq45oxT17PA+fPpJ05LsUKFeY/P+Kr3215bPzO04kuWgT0sUA==}
+    peerDependencies:
+      '@leafer-in/interface': ^2.3.6
+      '@leafer-ui/draw': ^2.3.6
+      '@leafer-ui/interface': ^2.3.6
+
+  '@leafer-in/viewport@2.3.6':
+    resolution: {integrity: sha512-pPx9MTbCRv6dp7wr3ZPRLMTEzO5vZI5oRBTF/LQN2YCmJlgfxyNoZTC9t4PFR1dsbpf9PjKyTxCBEKMyO+GFfg==}
+    peerDependencies:
+      '@leafer-in/interface': ^2.3.6
+      '@leafer-ui/core': ^2.3.6
+      '@leafer-ui/interface': ^2.3.6
+
+  '@leafer-ui/app@2.3.6':
+    resolution: {integrity: sha512-0li8fXEp2xttdTjDBcfMJ7/ZSGd5vFbXIPxVjtYB8Tk2KpOcM5bag4XIw0HP1+F96KpfVu0MleJn1J6fdPT0Vw==}
+
+  '@leafer-ui/bounds@2.3.6':
+    resolution: {integrity: sha512-5WnnwXBhE/38saEROvdzGw3I6LXy+iPrGY47z3gmbStnjQ8nffz7MxnOM86nUSGBsvsZcdA7pvow410toUDzbg==}
+
+  '@leafer-ui/color@2.3.6':
+    resolution: {integrity: sha512-10L3aUCIWOzjQUpsUk6fSbAWU5CgyfsE1q8Bf7GPf3WTfZq7CnwNVyNm6ndArtke8KAgqNZvPe+Dv/0RTKS0MA==}
+
+  '@leafer-ui/core@2.3.6':
+    resolution: {integrity: sha512-fDoSykaODCSF0SGCV6LIQbG+FUqPiVhjTrbY23txNAHUXxp8QUQPpvvNKH8jkyv8gJWsthRMVB4wvEL+z6rlIg==}
+
+  '@leafer-ui/data@2.3.6':
+    resolution: {integrity: sha512-+p2vVxeqSAInWlKiH+mjcWW8NkSFYrk21bumpyI2+/NOyjDXCPn/QXNKkKlR5wWjBU36DIY17D05Onu3JTz71w==}
+
+  '@leafer-ui/decorator@2.3.6':
+    resolution: {integrity: sha512-WKWmv8D9W8Tp7OJQTjKcATLvZDG7kJnja1MmPvU8CStZiXUw4S+LMu+XiJ92RNVOV4FC+Lf1+YY3fdRITGewCA==}
+
+  '@leafer-ui/display-module@2.3.6':
+    resolution: {integrity: sha512-Cb+K+GyOM21GKqhm/uNwMWxXE+RUOe8bCp7mfls5wfUOkXBkhUTRmfbSWOD5B2lE9nBh6zo4qXAhVG2cbj8qdQ==}
+
+  '@leafer-ui/display@2.3.6':
+    resolution: {integrity: sha512-dus0T2Mku61ZwMJJxBmLaODyKjejrHz2C33TfFMHWVo0glV2I+8DdEjj7Wti0h25CCVSlShtC8qvGGJIRexKaw==}
+
+  '@leafer-ui/draw@2.3.6':
+    resolution: {integrity: sha512-fwTqLxcMd2n38nj+mSIm2c9aJ2PB7TFtoVeWlFAk5qlDWLLlyi/LFo5qhLpM+NpBW1oIMv8YAu+L23tT5csKGA==}
+
+  '@leafer-ui/effect@2.3.6':
+    resolution: {integrity: sha512-3nH8mRJRjh5xwScOKxNyBE+TCuVazosbvjUD+T0DcLiACSdDhSopofOKK94ZbbyxOWxEswQ9u+TMVfzSz0666g==}
+
+  '@leafer-ui/event@2.3.6':
+    resolution: {integrity: sha512-tty9LDkVCpllvgmk3CXUL8CYg+MPNGAgWb7IwfWFXbHZT2RLy/6uyBqcJehVX2C1Smcj924Cd9z/ZxDPfDABmw==}
+
+  '@leafer-ui/external@2.3.6':
+    resolution: {integrity: sha512-ETO91A/BzrqaS35gp3u+hWQmX6keo4PFLECDrZwm0d1RYaDrAj3/fnYyKtMoGiqnRF5V++DEIymWh2DVpMRDiw==}
+
+  '@leafer-ui/hit@2.3.6':
+    resolution: {integrity: sha512-EpDdbcHHcf4K4gvSniTltIu3WT6Og3R7p13HOUIZILkXALyB6aMdfTZ6dSIw5fNV88pbL/TlJrvsoWko38o8sw==}
+
+  '@leafer-ui/interaction-web@2.3.6':
+    resolution: {integrity: sha512-4vy4Q/sP//vS6FyXewXxXb91hLW8JMXqErCQY/1O5Y3uMPNwj2HyrxDVOwO+JEi3UL2S9YUkixttylW3erQMbg==}
+
+  '@leafer-ui/interaction@2.3.6':
+    resolution: {integrity: sha512-F7g6rnCwArzxuSV7C0RlQlKkGe1BqHUvDuoudCd/L7rhV1wCFiAK5eESt4383LEboLaq4av4EzEs5KRxuJldiQ==}
+
+  '@leafer-ui/interface@2.3.6':
+    resolution: {integrity: sha512-Gc1DdzZ+jLP2qnZ9HDH8dB+bqdxu0VqaD5maxNhQOwO6UduldUGXLokcLGuGqkWpEohmIlkcYRzoBsp7e1/ZCQ==}
+
+  '@leafer-ui/paint@2.3.6':
+    resolution: {integrity: sha512-4oI3JLVlIzt9z1Lsphq7V9eKZ1okkjEzUZK+9+goqbrSry3s59QVRIa+T1sAeEF3KgEDGk00HYfiQVGIHKGGBQ==}
+
+  '@leafer-ui/partner@2.3.6':
+    resolution: {integrity: sha512-jQT7sLS7T2JDHV4qhIkcbQX8GQxU2biDPeWo19wy+pGo/iUqpZRhJWv3omhVjCkWnRbeCs4ZfgBMUoHhmT5Wew==}
+
+  '@leafer-ui/render@2.3.6':
+    resolution: {integrity: sha512-hQSDCXiOrcV2vT7FWTGD2Tz8L//cCNfi/RrHy4JtWSm2PUvfKRBXpb6JryG5tD/U4nWJC7bmyoqOPY7632pvmw==}
+
+  '@leafer-ui/text@2.3.6':
+    resolution: {integrity: sha512-BphbeV5XRg+hUMdMv1padXxN/twqObkfg5Pb4wnUIR3lq/QQyfNCvU7AQdRV1Xs+PnhoLKcp47QTDB0eya6wEA==}
+
+  '@leafer-ui/web@2.3.6':
+    resolution: {integrity: sha512-cj5d5uxby6iUpgd2EWOYfveMenE+r8FTmEi90L9gMUCbTGAx6IHQpY2jrQM7gSqMIKc6gkG+OZZVQxQeCr0hYA==}
+
+  '@leafer/canvas-web@2.3.6':
+    resolution: {integrity: sha512-TwX/Ncl4cQ8NyYeEABhgPI67PnvpQPZjnemiXnwEsEczpoGJm+9wOPPL4KOBYPX4k4RdguCtnbdKkFKbKXPDHA==}
+
+  '@leafer/canvas@2.3.6':
+    resolution: {integrity: sha512-kLbz2TAh4xFRksqjsEOGgVsR/tKVwKHEbi2+UJ5ZF/P/ClV9mnXOlTc4e5oxgw/tadq/iI0OIguevxeVGH6mNQ==}
+
+  '@leafer/core@2.3.6':
+    resolution: {integrity: sha512-rWdYWJVDBxYv/XhovXcaAz1fAhL/3YqYzVEBYhlxht/J0QqpC3pN/CkmLOgyI/dCVqV/elVD8VfbWa6sWRBOHg==}
+
+  '@leafer/data@2.3.6':
+    resolution: {integrity: sha512-Ikoxm6dClFxkhIUx0EHGNDI7KLckkI2MJtJ8bX+2xG+Aif2a8G7+NH6381VdQZowUdEExBvUIW3h+mNOyj9mdQ==}
+
+  '@leafer/debug@2.3.6':
+    resolution: {integrity: sha512-3HqfFdOQ6G/SRYGbnyvoBynBOWXkpNkFEtSynwwXBiU/E5oY3UkLQgklBCOvA96nSQalVgXS3aTcGTENzD47dQ==}
+
+  '@leafer/decorator@2.3.6':
+    resolution: {integrity: sha512-5VfLYye4T1Dt2sY78mqj7eaFE5LgJNgjU0ZoXVJZ2wXRoRuuB4mucVXOzNkrCa7N8DmSPbIRFluidcn6bE+pig==}
+
+  '@leafer/display-module@2.3.6':
+    resolution: {integrity: sha512-bTDHkK/TBxnOD8anFrwflT1U+A2mhitq7Oz1xfMgqnKpuY86cA0k0wFxghUDIlIMXI8l4Z2ORmtAYx5mjfBB+A==}
+
+  '@leafer/display@2.3.6':
+    resolution: {integrity: sha512-RJLqFkWRLXMm0mnX0LX6u22hvdUbg1AoVSb6U8qYnNFXwqcGbWrFdJ09QS3GqT3Gzv5b2nUeghoH90brGXtTBA==}
+
+  '@leafer/event@2.3.6':
+    resolution: {integrity: sha512-1sPY7JJdeV4zn9oUg/iv2W85te1wJJkAnulbXOUWp4mPG/CYeIPG/HZjpW5lQWDRFwwNRqa5KWU5DlwEqogN9g==}
+
+  '@leafer/file@2.3.6':
+    resolution: {integrity: sha512-ukmTiS/AjIkR2B74XmHJ4Pl+kBM2ZpGGVb6nED97Z00OrZaUkkit2anAQZpdae0tB6CRgo7O2YrllXvfYZ1VlQ==}
+
+  '@leafer/helper@2.3.6':
+    resolution: {integrity: sha512-TRztMjtO1CrmVMuvlMYSlMn/0EcJxfsjF38wW/jRqZsinvNd7HgC+BioCWFHI8YXt+H8K/QR4+VUZbD7ggXtAw==}
+
+  '@leafer/image-web@2.3.6':
+    resolution: {integrity: sha512-iF2x+xISST4S+PnljzZjMcrGyoQ6t9TSvkZgEeqEM/6xb+IrKwkH4j5l2Ged9VKONsLMY81FxFuWOE5ZKcghbg==}
+
+  '@leafer/image@2.3.6':
+    resolution: {integrity: sha512-XbZ0Zi0ekzMyWAdHPzJ9/RPI/FRE3i7J6HPhqzbun8USGjqUR/rGGNVtSqQ4cGuANHEqnX8pjithA04PhpwlVg==}
+
+  '@leafer/interface@2.3.6':
+    resolution: {integrity: sha512-OSDIjAF2IuWG37h/apn4KvcsqSLc+9wDLth4C2OUhooSBvkmpaOF4r6M6Ttul2DsIZ7hDbuFo5u0yK7IlCM5Vg==}
+
+  '@leafer/layout@2.3.6':
+    resolution: {integrity: sha512-Fu/icSUEvuE1yU2hSe8HEDri4jE7sc//u5SzMGtpOQI3bWNnEK1vNuFp4oZKf7YaRaCf+bggBqOAmNRHktMXqA==}
+
+  '@leafer/layouter@2.3.6':
+    resolution: {integrity: sha512-EMHseQUp0Kh2mRV9Baz6/D9iPda+lHu3GpY8llHNWJCoremGVpu01eceB8KE+M8cdd/4mYuqrs1dl4ncGLhu5g==}
+
+  '@leafer/list@2.3.6':
+    resolution: {integrity: sha512-GF4WU4mvkj8LnQEA/FSBbpLlfg+5pWvpHAooqshVkQE3EOWZx4RFrY04LG0n1Rw4FMEa1PDtxEN7AUxu3X+5hg==}
+
+  '@leafer/math@2.3.6':
+    resolution: {integrity: sha512-EtZPPLvBJEDy/9/v/REo4e8Y6T1Z2YPUjxxuF3n7Q7DPcNRP7/AzmqAQF/Ml8SFqFsJ5Ph9z0az+Whsfn7HxfQ==}
+
+  '@leafer/partner@2.3.6':
+    resolution: {integrity: sha512-QKfRsn9PD7Th+1IdKoh6h9z0XfaSOZTwjEEfMdyBHy1eHWBzqCU4RBf08tJ4JFE2BQQp1vn/ST7uk6B74xtIgg==}
+
+  '@leafer/path@2.3.6':
+    resolution: {integrity: sha512-J1oHLmlhcg+1m5v8yHI1K+RdYALjOEru93Iin9welEN1pJE0t1YwY4vwnTjtf+qUGFmXl01wYgHwXwX0JrO/yQ==}
+
+  '@leafer/platform@2.3.6':
+    resolution: {integrity: sha512-utOsiW6EYbLe33Z00QjQ6THE+xqVgFEOZ3iNyV4tTkALC7Zw0mfD5CwdVzXrIRtDDl1JC+Zr4ThVCcf+v4QUPg==}
+
+  '@leafer/renderer@2.3.6':
+    resolution: {integrity: sha512-sgGAaPEKO+4GaGo1KsT3WN+Y7aMgBYFNk8X83CD6RkbNcN6bpZU2aAn6sZB4knFpSpyQwb7qVr56EW3y5L2HMw==}
+
+  '@leafer/selector@2.3.6':
+    resolution: {integrity: sha512-wJrhY3Hwi87abmVvmiekdv+UGyGJb9oAfoevGzrO0nf9YPGOxAKyoVToJo1tZxiqk9YfBxNxOIuwdMGQBg9V5w==}
+
+  '@leafer/task@2.3.6':
+    resolution: {integrity: sha512-Kys0XdFcqd820m//AwF/B88NIAJuiL9RSgKAYQ9JTD2kPo6JaalJYVZBYGBO5ir10SWwKrNsTEvs/UdfgyBong==}
+
+  '@leafer/watcher@2.3.6':
+    resolution: {integrity: sha512-d3Z2QPxxgUTsHyew+TVWLGEVlQXaHWA015BgyNKM4BWGCjDw7xNg6q+xnQ5zfXLaHBPU2G9gntmDLFmyKrMPng==}
+
+  '@leafer/web-core@2.3.6':
+    resolution: {integrity: sha512-TQWsb+8jgHB+219fslDcp1HQEpyk7y5m+SGHtHv/lW5DZfz9pOZKZqgBmLdiGjpJnr5UrXlvVe7Z8Dwp8mca+w==}
 
   '@noble/ciphers@2.5.0':
     resolution: {integrity: sha512-8GB6VZwFrAex77/Mu3UBHhoTKxod8lc0yXxoGyhhyp9uXDLBVE4LoIQCJyOcQInmU7s7GcT0jqa3Vm7aTu7Xww==}
@@ -2114,6 +2299,9 @@ packages:
       sqlite3:
         optional: true
 
+  echarts@6.1.0:
+    resolution: {integrity: sha512-q0yaFPggC9FUdsWH4blavRWFmxdrIodbkoKNAjJudAI6CA9gNPxHtV2RcZNEepZVlk4yvBYkOkbk6HIVpIyHZA==}
+
   electron-to-chromium@1.5.515:
     resolution: {integrity: sha512-WF3ablRiaduQgpJUG2CaaZE/mE9KoJJoe7vbcZ8SgxD1eo3iSEANlgo7UOl34qFxhsFjxq+/9AISR3ySEnrdqw==}
 
@@ -2408,6 +2596,9 @@ packages:
   kysely@0.29.10:
     resolution: {integrity: sha512-iA90P/U8gpUd2LNn3rm4Y+aZnOdBkN+AWzHHgBPe8tVNC3BtOvmMY1uYngwFSK/bZ71a9b6EXY8hoEwAt2rgNA==}
     engines: {node: '>=22.0.0'}
+
+  leafer-ui@2.3.6:
+    resolution: {integrity: sha512-bcF3cnIAQ8942/F7lpLiTxKQejK2bnBi6d6xrs+3PQqnUntMtFne/ddCYG6yoEtEcCZRfea081sSFAbBum8bWw==}
 
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
@@ -2737,6 +2928,22 @@ packages:
     peerDependencies:
       react: ^19.3.1
 
+  react-draggable@5.0.0:
+    resolution: {integrity: sha512-lP1enxAHwAPZZw7Lu/WhuPJKTbSTZAMW/CsR1o6d1d82OMyHodTTjdQQ8eYZFk5B1a0Gm4BlFXkTc21/gZZuXg==}
+    peerDependencies:
+      '@types/react': '>= 16.3.0'
+      react: '>= 16.3.0'
+      react-dom: '>= 16.3.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  react-grid-layout@3.1.0:
+    resolution: {integrity: sha512-J7qsuKAMguQbn/L/tTVnyxcaNm4SW7FNS6npYMi0nvf62K+OqXXKkLIFmjvqzpKkU6mzynuCloXRt1YB1Qknug==}
+    peerDependencies:
+      react: '>= 16.3.0'
+      react-dom: '>= 16.3.0'
+
   react-hook-form@7.94.0:
     resolution: {integrity: sha512-ebG11u+E3Lu652Gvm5aoX6UjUnbXttjXfdUWMPYnrw8qzEnYHvicgruSyX0ITOxhKABm6Mzaswbe568ZUzDvEA==}
     engines: {node: '>=18.0.0'}
@@ -2749,6 +2956,12 @@ packages:
 
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
+
+  react-resizable@5.0.0:
+    resolution: {integrity: sha512-+QOIQX4p9ieQN4RrulwIjaCx3ApE5eWjsrxcbZwL1788tyom4cQUhEkcnVG7Lkd7cYU2A1TIO8SFseasL/BTcQ==}
+    peerDependencies:
+      react: '>= 16.3'
+      react-dom: '>= 16.3'
 
   react-router-dom@7.18.8:
     resolution: {integrity: sha512-tBoMzcF25ShzymD2MtGwU7DZ08PXebgwGbHXS2VZS13Y0Ghm0K0cKxire4/WFaPxcZlpNFJNpa4byabt6l1sAQ==}
@@ -2940,6 +3153,9 @@ packages:
 
   ts-interface-checker@0.1.13:
     resolution: {integrity: sha512-Y/arvbn+rrz3JCKl9C4kVNfTfSm2/mEp5FSz5EsZSANGPSlQrpRI5M4PKF+mJnE52jOO90PnPSc3Ur3bTQw0gA==}
+
+  tslib@2.3.0:
+    resolution: {integrity: sha512-N82ooyxVNm6h1riLCoyS9e3fuJ3AMG2zIZs2Gd1ATcSFjSA23Q0fzjjZeh0jbJvWVDZ0cJT8yaNNaaXHzueNjg==}
 
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
@@ -3178,6 +3394,9 @@ packages:
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
+  zrender@6.1.0:
+    resolution: {integrity: sha512-oEGMDB6pOP2S6OwRR4PdVv610zrjnA3Bh+JnSG12fYJlBKjtNAoEb5fSUoCOOINlH96I2fU38/A2UpRKs67xYQ==}
 
 snapshots:
 
@@ -3679,6 +3898,313 @@ snapshots:
       keyv: 5.6.0
 
   '@keyv/serialize@1.1.1': {}
+
+  '@leafer-in/editor@2.3.6(@leafer-in/interface@2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6))(@leafer-in/resize@2.3.6(@leafer-in/interface@2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6))(@leafer-ui/draw@2.3.6)(@leafer-ui/interface@2.3.6))(@leafer-ui/core@2.3.6)(@leafer-ui/draw@2.3.6)(@leafer-ui/interface@2.3.6)':
+    dependencies:
+      '@leafer-in/interface': 2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6)
+      '@leafer-in/resize': 2.3.6(@leafer-in/interface@2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6))(@leafer-ui/draw@2.3.6)(@leafer-ui/interface@2.3.6)
+      '@leafer-ui/core': 2.3.6
+      '@leafer-ui/draw': 2.3.6
+      '@leafer-ui/interface': 2.3.6
+
+  '@leafer-in/interface@2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6)':
+    dependencies:
+      '@leafer-ui/interface': 2.3.6
+      '@leafer/interface': 2.3.6
+
+  '@leafer-in/resize@2.3.6(@leafer-in/interface@2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6))(@leafer-ui/draw@2.3.6)(@leafer-ui/interface@2.3.6)':
+    dependencies:
+      '@leafer-in/interface': 2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6)
+      '@leafer-ui/draw': 2.3.6
+      '@leafer-ui/interface': 2.3.6
+
+  '@leafer-in/viewport@2.3.6(@leafer-in/interface@2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6))(@leafer-ui/core@2.3.6)(@leafer-ui/interface@2.3.6)':
+    dependencies:
+      '@leafer-in/interface': 2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6)
+      '@leafer-ui/core': 2.3.6
+      '@leafer-ui/interface': 2.3.6
+
+  '@leafer-ui/app@2.3.6':
+    dependencies:
+      '@leafer-ui/data': 2.3.6
+      '@leafer-ui/display': 2.3.6
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/bounds@2.3.6':
+    dependencies:
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/color@2.3.6':
+    dependencies:
+      '@leafer-ui/draw': 2.3.6
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/core@2.3.6':
+    dependencies:
+      '@leafer-ui/app': 2.3.6
+      '@leafer-ui/draw': 2.3.6
+      '@leafer-ui/event': 2.3.6
+      '@leafer-ui/hit': 2.3.6
+      '@leafer-ui/interaction': 2.3.6
+
+  '@leafer-ui/data@2.3.6':
+    dependencies:
+      '@leafer-ui/external': 2.3.6
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/decorator@2.3.6':
+    dependencies:
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/display-module@2.3.6':
+    dependencies:
+      '@leafer-ui/bounds': 2.3.6
+      '@leafer-ui/data': 2.3.6
+      '@leafer-ui/render': 2.3.6
+
+  '@leafer-ui/display@2.3.6':
+    dependencies:
+      '@leafer-ui/data': 2.3.6
+      '@leafer-ui/decorator': 2.3.6
+      '@leafer-ui/display-module': 2.3.6
+      '@leafer-ui/external': 2.3.6
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/draw@2.3.6':
+    dependencies:
+      '@leafer-ui/decorator': 2.3.6
+      '@leafer-ui/display': 2.3.6
+      '@leafer-ui/display-module': 2.3.6
+      '@leafer-ui/external': 2.3.6
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/effect@2.3.6':
+    dependencies:
+      '@leafer-ui/draw': 2.3.6
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/event@2.3.6':
+    dependencies:
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/external@2.3.6':
+    dependencies:
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/hit@2.3.6':
+    dependencies:
+      '@leafer-ui/draw': 2.3.6
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/interaction-web@2.3.6':
+    dependencies:
+      '@leafer-ui/core': 2.3.6
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/interaction@2.3.6':
+    dependencies:
+      '@leafer-ui/draw': 2.3.6
+      '@leafer-ui/event': 2.3.6
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/interface@2.3.6':
+    dependencies:
+      '@leafer/interface': 2.3.6
+
+  '@leafer-ui/paint@2.3.6':
+    dependencies:
+      '@leafer-ui/draw': 2.3.6
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/partner@2.3.6':
+    dependencies:
+      '@leafer-ui/color': 2.3.6
+      '@leafer-ui/draw': 2.3.6
+      '@leafer-ui/effect': 2.3.6
+      '@leafer-ui/paint': 2.3.6
+      '@leafer-ui/text': 2.3.6
+
+  '@leafer-ui/render@2.3.6':
+    dependencies:
+      '@leafer-ui/external': 2.3.6
+
+  '@leafer-ui/text@2.3.6':
+    dependencies:
+      '@leafer/core': 2.3.6
+
+  '@leafer-ui/web@2.3.6':
+    dependencies:
+      '@leafer-in/interface': 2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6)
+      '@leafer-ui/core': 2.3.6
+      '@leafer-ui/draw': 2.3.6
+      '@leafer-ui/interaction-web': 2.3.6
+      '@leafer-ui/interface': 2.3.6
+      '@leafer-ui/partner': 2.3.6
+      '@leafer/interface': 2.3.6
+      '@leafer/partner': 2.3.6
+      '@leafer/web-core': 2.3.6
+
+  '@leafer/canvas-web@2.3.6':
+    dependencies:
+      '@leafer/core': 2.3.6
+
+  '@leafer/canvas@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/debug': 2.3.6
+      '@leafer/file': 2.3.6
+      '@leafer/list': 2.3.6
+      '@leafer/math': 2.3.6
+      '@leafer/path': 2.3.6
+      '@leafer/platform': 2.3.6
+
+  '@leafer/core@2.3.6':
+    dependencies:
+      '@leafer/canvas': 2.3.6
+      '@leafer/data': 2.3.6
+      '@leafer/debug': 2.3.6
+      '@leafer/decorator': 2.3.6
+      '@leafer/display': 2.3.6
+      '@leafer/display-module': 2.3.6
+      '@leafer/event': 2.3.6
+      '@leafer/file': 2.3.6
+      '@leafer/helper': 2.3.6
+      '@leafer/image': 2.3.6
+      '@leafer/layout': 2.3.6
+      '@leafer/list': 2.3.6
+      '@leafer/math': 2.3.6
+      '@leafer/path': 2.3.6
+      '@leafer/platform': 2.3.6
+      '@leafer/task': 2.3.6
+
+  '@leafer/data@2.3.6': {}
+
+  '@leafer/debug@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/math': 2.3.6
+
+  '@leafer/decorator@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/debug': 2.3.6
+      '@leafer/platform': 2.3.6
+
+  '@leafer/display-module@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/debug': 2.3.6
+      '@leafer/event': 2.3.6
+      '@leafer/helper': 2.3.6
+      '@leafer/math': 2.3.6
+
+  '@leafer/display@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/debug': 2.3.6
+      '@leafer/decorator': 2.3.6
+      '@leafer/display-module': 2.3.6
+      '@leafer/event': 2.3.6
+      '@leafer/helper': 2.3.6
+      '@leafer/image': 2.3.6
+      '@leafer/layout': 2.3.6
+      '@leafer/math': 2.3.6
+      '@leafer/platform': 2.3.6
+
+  '@leafer/event@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/decorator': 2.3.6
+      '@leafer/math': 2.3.6
+      '@leafer/platform': 2.3.6
+
+  '@leafer/file@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/debug': 2.3.6
+      '@leafer/platform': 2.3.6
+      '@leafer/task': 2.3.6
+
+  '@leafer/helper@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/math': 2.3.6
+      '@leafer/platform': 2.3.6
+
+  '@leafer/image-web@2.3.6':
+    dependencies:
+      '@leafer/core': 2.3.6
+
+  '@leafer/image@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/file': 2.3.6
+      '@leafer/math': 2.3.6
+      '@leafer/platform': 2.3.6
+      '@leafer/task': 2.3.6
+
+  '@leafer/interface@2.3.6': {}
+
+  '@leafer/layout@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/helper': 2.3.6
+      '@leafer/math': 2.3.6
+      '@leafer/platform': 2.3.6
+
+  '@leafer/layouter@2.3.6':
+    dependencies:
+      '@leafer/core': 2.3.6
+
+  '@leafer/list@2.3.6': {}
+
+  '@leafer/math@2.3.6': {}
+
+  '@leafer/partner@2.3.6':
+    dependencies:
+      '@leafer/core': 2.3.6
+      '@leafer/layouter': 2.3.6
+      '@leafer/renderer': 2.3.6
+      '@leafer/selector': 2.3.6
+      '@leafer/watcher': 2.3.6
+
+  '@leafer/path@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/debug': 2.3.6
+      '@leafer/math': 2.3.6
+
+  '@leafer/platform@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/debug': 2.3.6
+
+  '@leafer/renderer@2.3.6':
+    dependencies:
+      '@leafer/core': 2.3.6
+
+  '@leafer/selector@2.3.6':
+    dependencies:
+      '@leafer/core': 2.3.6
+
+  '@leafer/task@2.3.6':
+    dependencies:
+      '@leafer/debug': 2.3.6
+      '@leafer/math': 2.3.6
+
+  '@leafer/watcher@2.3.6':
+    dependencies:
+      '@leafer/data': 2.3.6
+      '@leafer/event': 2.3.6
+      '@leafer/list': 2.3.6
+
+  '@leafer/web-core@2.3.6':
+    dependencies:
+      '@leafer/canvas-web': 2.3.6
+      '@leafer/core': 2.3.6
+      '@leafer/image-web': 2.3.6
+      '@leafer/interface': 2.3.6
+      '@leafer/partner': 2.3.6
 
   '@noble/ciphers@2.5.0': {}
 
@@ -4360,6 +4886,11 @@ snapshots:
       kysely: 0.29.10
       pg: 8.23.1
 
+  echarts@6.1.0:
+    dependencies:
+      tslib: 2.3.0
+      zrender: 6.1.0
+
   electron-to-chromium@1.5.515: {}
 
   enhanced-resolve@5.27.3:
@@ -4739,6 +5270,19 @@ snapshots:
 
   kysely@0.29.10: {}
 
+  leafer-ui@2.3.6:
+    dependencies:
+      '@leafer-in/interface': 2.3.6(@leafer-ui/interface@2.3.6)(@leafer/interface@2.3.6)
+      '@leafer-ui/core': 2.3.6
+      '@leafer-ui/draw': 2.3.6
+      '@leafer-ui/interaction-web': 2.3.6
+      '@leafer-ui/interface': 2.3.6
+      '@leafer-ui/partner': 2.3.6
+      '@leafer-ui/web': 2.3.6
+      '@leafer/core': 2.3.6
+      '@leafer/interface': 2.3.6
+      '@leafer/partner': 2.3.6
+
   levn@0.4.1:
     dependencies:
       prelude-ls: 1.2.1
@@ -5023,6 +5567,22 @@ snapshots:
       react: 19.3.1
       scheduler: 0.28.0
 
+  react-draggable@5.0.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    optionalDependencies:
+      '@types/react': 19.3.4
+
+  react-grid-layout@3.1.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      react-draggable: 5.0.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-resizable: 5.0.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+    transitivePeerDependencies:
+      - '@types/react'
+
   react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       react: 19.3.1
@@ -5030,6 +5590,14 @@ snapshots:
       '@types/react': 19.3.4
 
   react-is@17.0.2: {}
+
+  react-resizable@5.0.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      react-draggable: 5.0.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+    transitivePeerDependencies:
+      - '@types/react'
 
   react-router-dom@7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
@@ -5237,6 +5805,8 @@ snapshots:
       typescript: 5.9.3
 
   ts-interface-checker@0.1.13: {}
+
+  tslib@2.3.0: {}
 
   tslib@2.9.1: {}
 
@@ -5451,3 +6021,7 @@ snapshots:
       zod: 4.6.7
 
   zod@4.6.7: {}
+
+  zrender@6.1.0:
+    dependencies:
+      tslib: 2.3.0

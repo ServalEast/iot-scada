@@ -21,8 +21,8 @@ import { WorkspaceSwitcher } from './workspace-switcher';
 
 const businessNavItems = [
   { label: '设备接入', to: '/gateways', icon: Router },
-  { label: '组态画布 · M3', to: null, icon: Layers },
-  { label: '图表大屏 · M3', to: null, icon: BarChart3 },
+  { label: '组态画布', to: '/canvases', icon: Layers },
+  { label: '图表大屏', to: '/dashboards', icon: BarChart3 },
   { label: '告警通知 · M4', to: null, icon: Bell },
 ] as const;
 
