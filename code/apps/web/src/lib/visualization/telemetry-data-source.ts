@@ -42,45 +42,42 @@ export interface TelemetryDataSource {
 
 export const JITTER_INTERVAL_MS = 2000;
 
-/** Base Tag values per preset plant scenario, keyed by demo Tag id. */
-const SCENARIO_VALUES: Record<PlantScenarioId, Record<string, TelemetryValue>> = {
-  normal: {
-    tag_cd_inlet_pump_run: true,
-    tag_cd_inlet_flow: 126.4,
-    tag_cd_sump_level: 3.1,
-    tag_cd_inlet_pump_status: '运行',
-    tag_cd_do_level: 4.6,
-    tag_cd_water_temp: 22.4,
-    tag_cd_ph_value: 7.2,
-    tag_cd_blower_run: true,
-    tag_cd_blower_freq: 35,
-    tag_cd_cod_mg_l: 32.5,
-    tag_cd_nh3_n_mg_l: 3.2,
-    tag_cd_effluent_total_flow: 1_284_560,
-  },
+/** Base Tag values for the normal scenario, keyed by demo Tag id. */
+const NORMAL_VALUES: Record<string, TelemetryValue> = {
+  tag_cd_inlet_pump_run: true,
+  tag_cd_inlet_flow: 126.4,
+  tag_cd_sump_level: 3.1,
+  tag_cd_inlet_pump_status: '运行',
+  tag_cd_do_level: 4.6,
+  tag_cd_water_temp: 22.4,
+  tag_cd_ph_value: 7.2,
+  tag_cd_blower_run: true,
+  tag_cd_blower_freq: 35,
+  tag_cd_cod_mg_l: 32.5,
+  tag_cd_nh3_n_mg_l: 3.2,
+  tag_cd_effluent_total_flow: 1_284_560,
+};
+
+/** Only the Tag values that differ from the normal scenario. */
+const SCENARIO_OVERRIDES: Record<PlantScenarioId, Record<string, TelemetryValue>> = {
+  normal: {},
   peak_load: {
-    tag_cd_inlet_pump_run: true,
     tag_cd_inlet_flow: 218.6,
     tag_cd_sump_level: 4.3,
-    tag_cd_inlet_pump_status: '运行',
     tag_cd_do_level: 3.4,
     tag_cd_water_temp: 24.8,
     tag_cd_ph_value: 7.1,
-    tag_cd_blower_run: true,
     tag_cd_blower_freq: 44,
     tag_cd_cod_mg_l: 46.2,
     tag_cd_nh3_n_mg_l: 4.6,
     tag_cd_effluent_total_flow: 1_321_580,
   },
   effluent_alarm: {
-    tag_cd_inlet_pump_run: true,
     tag_cd_inlet_flow: 132.5,
     tag_cd_sump_level: 3.4,
-    tag_cd_inlet_pump_status: '运行',
     tag_cd_do_level: 3.9,
     tag_cd_water_temp: 23.6,
     tag_cd_ph_value: 6.8,
-    tag_cd_blower_run: true,
     tag_cd_blower_freq: 38,
     tag_cd_cod_mg_l: 78.4,
     tag_cd_nh3_n_mg_l: 11.5,
@@ -94,12 +91,19 @@ const SCENARIO_VALUES: Record<PlantScenarioId, Record<string, TelemetryValue>> =
     tag_cd_do_level: 1.6,
     tag_cd_water_temp: 21.8,
     tag_cd_ph_value: 7.0,
-    tag_cd_blower_run: true,
     tag_cd_blower_freq: 30,
     tag_cd_cod_mg_l: 41.3,
     tag_cd_nh3_n_mg_l: 5.1,
     tag_cd_effluent_total_flow: 1_289_870,
   },
+};
+
+/** Base Tag values per preset plant scenario, keyed by demo Tag id. */
+const SCENARIO_VALUES: Record<PlantScenarioId, Record<string, TelemetryValue>> = {
+  normal: NORMAL_VALUES,
+  peak_load: { ...NORMAL_VALUES, ...SCENARIO_OVERRIDES.peak_load },
+  effluent_alarm: { ...NORMAL_VALUES, ...SCENARIO_OVERRIDES.effluent_alarm },
+  pump_fault: { ...NORMAL_VALUES, ...SCENARIO_OVERRIDES.pump_fault },
 };
 
 const HISTORY_SAMPLES: Record<TelemetryRange, number> = {
@@ -157,10 +161,11 @@ function buildReadings(scenario: PlantScenarioId, ts: string): TelemetryReadings
 function buildHistory(
   tag: DemoTag,
   scenario: PlantScenarioId,
+  currentValue: TelemetryValue | null,
   range: TelemetryRange,
   endMs: number,
 ): TelemetrySample[] {
-  const base = SCENARIO_VALUES[scenario][tag.id] ?? null;
+  const base = currentValue ?? SCENARIO_VALUES[scenario][tag.id] ?? null;
   const count = HISTORY_SAMPLES[range];
   const spanMs = telemetryRangeToMs(range);
   const startMs = endMs - spanMs;
@@ -173,8 +178,7 @@ function buildHistory(
     let value: TelemetryValue;
     if (typeof base === 'number') {
       const noise = (random() - 0.5) * 0.1;
-      const drift =
-        tag.id === 'tag_cd_effluent_total_flow' ? -0.004 + 0.004 * (i / (count - 1)) : 0;
+      const drift = tag.accumulating ? -0.004 + 0.004 * (i / (count - 1)) : 0;
       value = roundTo(clamp(base * (1 + noise + drift), tag.min, tag.max));
     } else {
       value = base ?? '';
@@ -268,7 +272,7 @@ export function createSimulationTelemetryDataSource(
       if (!tag) {
         throw new Error(`未知的 Tag：${tagId}`);
       }
-      return buildHistory(tag, scenario, range, now());
+      return buildHistory(tag, scenario, readings[tagId]?.value ?? null, range, now());
     },
 
     writeTag(tagId, value) {
@@ -283,6 +287,9 @@ export function createSimulationTelemetryDataSource(
         throw new Error(`Tag ${tag.name} 需要 ${tag.dataType} 类型的值`);
       }
       if (typeof value === 'number') {
+        if (!Number.isFinite(value)) {
+          throw new Error(`Tag ${tag.name} 需要有限数值`);
+        }
         if (tag.min !== null && value < tag.min) {
           throw new Error(`Tag ${tag.name} 不能小于 ${tag.min}`);
         }

@@ -199,4 +199,16 @@ describe('Simulation TelemetryDataSource', () => {
     source.writeTag('tag_cd_inlet_pump_run', true);
     expect(listener).toHaveBeenCalledTimes(1);
   });
+
+  it('rejects non-finite numeric writes and anchors history on the current reading', () => {
+    const source = createSimulationTelemetryDataSource();
+
+    expect(() => source.writeTag('tag_cd_blower_freq', Number.NaN)).toThrow();
+    expect(() => source.writeTag('tag_cd_blower_freq', Number.POSITIVE_INFINITY)).toThrow();
+
+    source.writeTag('tag_cd_blower_freq', 42);
+    const lastValue = source.getHistory('tag_cd_blower_freq', '15m').at(-1)?.value as number;
+    expect(lastValue).toBeGreaterThan(39);
+    expect(lastValue).toBeLessThan(46);
+  });
 });

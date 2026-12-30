@@ -51,6 +51,16 @@ function storageKey(workspaceId: string): string {
   return `${STORAGE_KEY_PREFIX}${workspaceId}`;
 }
 
+function upsertById<T extends { id: string }>(items: T[], item: T): T[] {
+  return items.some((existing) => existing.id === item.id)
+    ? items.map((existing) => (existing.id === item.id ? item : existing))
+    : [...items, item];
+}
+
+function removeById<T extends { id: string }>(items: T[], id: string): T[] {
+  return items.filter((item) => item.id !== id);
+}
+
 function createId(prefix: string): string {
   const random =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -110,23 +120,23 @@ export function createLocalVisualizationRepository(
   function saveCanvas(workspaceId: string, canvas: Canvas): Canvas {
     const normalized = canvasSchema.parse(canvas);
     const state = loadState(workspaceId);
-    const hasExisting = state.canvases.some((item) => item.id === normalized.id);
-    const canvases = hasExisting
-      ? state.canvases.map((item) => (item.id === normalized.id ? normalized : item))
-      : [...state.canvases, normalized];
-    writeState(workspaceId, { ...state, canvases });
+    writeState(workspaceId, { ...state, canvases: upsertById(state.canvases, normalized) });
     return normalized;
   }
 
   function saveDashboard(workspaceId: string, dashboard: Dashboard): Dashboard {
     const normalized = dashboardSchema.parse(dashboard);
     const state = loadState(workspaceId);
-    const hasExisting = state.dashboards.some((item) => item.id === normalized.id);
-    const dashboards = hasExisting
-      ? state.dashboards.map((item) => (item.id === normalized.id ? normalized : item))
-      : [...state.dashboards, normalized];
-    writeState(workspaceId, { ...state, dashboards });
+    writeState(workspaceId, { ...state, dashboards: upsertById(state.dashboards, normalized) });
     return normalized;
+  }
+
+  function reidentify<T extends { id: string; createdAt: string; updatedAt: string }>(
+    parsed: T,
+    prefix: string,
+  ): T {
+    const ts = new Date(now()).toISOString();
+    return { ...parsed, id: createId(prefix), createdAt: ts, updatedAt: ts };
   }
 
   return {
@@ -146,22 +156,11 @@ export function createLocalVisualizationRepository(
 
     deleteCanvas(workspaceId, canvasId) {
       const state = loadState(workspaceId);
-      writeState(workspaceId, {
-        ...state,
-        canvases: state.canvases.filter((canvas) => canvas.id !== canvasId),
-      });
+      writeState(workspaceId, { ...state, canvases: removeById(state.canvases, canvasId) });
     },
 
     importCanvas(workspaceId, json) {
-      const parsed = parseCanvasExportJson(json);
-      const ts = new Date(now()).toISOString();
-      const imported: Canvas = {
-        ...parsed,
-        id: createId('canvas'),
-        createdAt: ts,
-        updatedAt: ts,
-      };
-      return saveCanvas(workspaceId, imported);
+      return saveCanvas(workspaceId, reidentify(parseCanvasExportJson(json), 'canvas'));
     },
 
     exportCanvas(canvas) {
@@ -182,22 +181,11 @@ export function createLocalVisualizationRepository(
 
     deleteDashboard(workspaceId, dashboardId) {
       const state = loadState(workspaceId);
-      writeState(workspaceId, {
-        ...state,
-        dashboards: state.dashboards.filter((dashboard) => dashboard.id !== dashboardId),
-      });
+      writeState(workspaceId, { ...state, dashboards: removeById(state.dashboards, dashboardId) });
     },
 
     importDashboard(workspaceId, json) {
-      const parsed = parseDashboardExportJson(json);
-      const ts = new Date(now()).toISOString();
-      const imported: Dashboard = {
-        ...parsed,
-        id: createId('dashboard'),
-        createdAt: ts,
-        updatedAt: ts,
-      };
-      return saveDashboard(workspaceId, imported);
+      return saveDashboard(workspaceId, reidentify(parseDashboardExportJson(json), 'dashboard'));
     },
 
     exportDashboard(dashboard) {

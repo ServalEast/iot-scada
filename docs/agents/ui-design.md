@@ -22,7 +22,7 @@ Scope each milestone's design pass to the shared app shell, design tokens, prima
 - **Dev server**: `pnpm --dir code dev` (`http://localhost:5173`)
 - **Penpot file**: `新建文件 1` (File ID: `58b84795-65ba-805d-8009-297dd27cdcbb`), linked to `@shadcn/ui - Design System (Community)` and `Lucide-icons`
 - **Shared AppShell**:
-  - Left sidebar stacks the **Workspace** switcher (housing workspace creation and the sole global **Workspace** name outside settings rename inputs), business modules (`设备接入`, plus `组态画布 · M3`, `图表大屏 · M3`, `告警通知 · M4`), and a bottom-left **User** dropdown (`成员与邀请`, `空间设置`, `个人资料`, `系统 | 浅色 | 深色`, `退出登录`).
+  - Left sidebar stacks the **Workspace** switcher (housing workspace creation and the sole global **Workspace** name outside settings rename inputs), business modules (`设备接入`, plus `组态画布` at `/canvases`, `图表大屏` at `/dashboards`, and disabled `告警通知 · M4`), and a bottom-left **User** dropdown (`成员与邀请`, `空间设置`, `个人资料`, `系统 | 浅色 | 深色`, `退出登录`).
   - Level-1 screens open directly into content; level-2/3 detail screens use hierarchy breadcrumbs in the top bar without duplicate `← 返回` links.
 
 ## UI Change Workflow

@@ -1,12 +1,20 @@
-import { canvasSchema, dashboardSchema, type Canvas, type Dashboard } from '@iot-scada/shared';
+import {
+  canvasSchema,
+  dashboardSchema,
+  type Canvas,
+  type ComparisonOperator,
+  type Condition,
+  type Dashboard,
+  type TelemetryValue,
+} from '@iot-scada/shared';
 
 export const DEMO_CANVAS_ID = 'canvas_demo_chengdong';
 export const DEMO_DASHBOARD_ID = 'dashboard_demo_chengdong';
 export const DEMO_CANVAS_NAME = '城东污水处理站工艺流程图';
 export const DEMO_DASHBOARD_NAME = '城东污水处理站综合监控大屏';
 
-function when(tagId: string, operator: string, value: string | number | boolean) {
-  return { match: 'all' as const, predicates: [{ tagId, operator, value }] };
+function when(tagId: string, operator: ComparisonOperator, value: TelemetryValue): Condition {
+  return { match: 'all', predicates: [{ tagId, operator, value }] };
 }
 
 /**

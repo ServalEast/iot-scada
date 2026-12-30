@@ -83,8 +83,8 @@ export type StyleRule = z.infer<typeof styleRuleSchema>;
 // ---------------------------------------------------------------------------
 
 export const alarmRuleSchema = z.object({
+  /** Toggles the condition-based alarm rule below. A `true` industrial `fault` slot always alarms. */
   enabled: z.boolean().default(false),
-  /** When `null`, alarm follows the widget's industrial `fault` slot only. */
   condition: conditionSchema.nullable().default(null),
   style: appearanceSchema.optional(),
   badgeText: z.string().optional(),
@@ -448,14 +448,8 @@ export const dashboardExportEnvelopeSchema = z.object({
   dashboard: dashboardSchema,
 });
 
-export const visualizationExportEnvelopeSchema = z.union([
-  canvasExportEnvelopeSchema,
-  dashboardExportEnvelopeSchema,
-]);
-
 export type CanvasExportEnvelope = z.infer<typeof canvasExportEnvelopeSchema>;
 export type DashboardExportEnvelope = z.infer<typeof dashboardExportEnvelopeSchema>;
-export type VisualizationExportEnvelope = z.infer<typeof visualizationExportEnvelopeSchema>;
 
 function readJson(text: string): unknown {
   try {

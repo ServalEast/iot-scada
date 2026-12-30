@@ -16,6 +16,8 @@ export interface DemoTag {
   readonly unit: string | null;
   readonly min: number | null;
   readonly max: number | null;
+  /** Monotonic counter Tag whose history trend climbs steadily over the window. */
+  readonly accumulating?: boolean;
 }
 
 const INLET_PUMP_HOUSE = {
@@ -157,6 +159,7 @@ export const DEMO_TAGS: readonly DemoTag[] = [
     unit: 'm³',
     min: 0,
     max: null,
+    accumulating: true,
   },
 ];
 
