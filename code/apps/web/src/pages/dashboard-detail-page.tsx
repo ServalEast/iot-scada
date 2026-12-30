@@ -6,20 +6,20 @@ import {
   type Panel,
   type TelemetryRange,
 } from '@iot-scada/shared';
-import { ChevronDown, ChevronRight, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { ChevronRight, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ReactGridLayout, { useContainerWidth, type Layout } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import { PanelBody, PanelHeaderMeta } from '@/components/dashboard-panel-content';
 import { PanelDialog } from '@/components/panel-dialog';
+import { SimulationControls } from '@/components/scada/simulation-controls';
 import { Button } from '@/components/ui/button';
 import { fetchMe, meQueryKey } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import {
   getSharedTelemetryDataSource,
   getSharedVisualizationRepository,
-  PLANT_SCENARIOS,
   useTelemetryReadings,
   visualizationQueryKeys,
   type PlantScenarioId,
@@ -27,7 +27,7 @@ import {
 
 type PanelDialogState =
   | { dashboardId: string; mode: 'create' }
-  | { dashboardId: string; mode: 'edit'; panel: Panel }
+  | { dashboardId: string; mode: 'edit'; panel: Panel; autoSave?: boolean }
   | null;
 
 export function DashboardDetailPage() {
@@ -133,7 +133,18 @@ export function DashboardDetailPage() {
     const panels = exists
       ? dashboard.panels.map((item) => (item.id === panel.id ? panel : item))
       : [...dashboard.panels, panel];
-    markDirty({ ...dashboard, panels });
+    const nextDashboard = { ...dashboard, panels };
+    if (activePanelDialog?.mode === 'edit' && activePanelDialog.autoSave) {
+      const savedDashboard = repository.saveDashboard(workspaceId, {
+        ...nextDashboard,
+        updatedAt: new Date().toISOString(),
+      });
+      setDraftState({ dashboardId, dashboard: savedDashboard });
+      setDirty(false);
+      void queryClient.invalidateQueries({ queryKey: visualizationQueryKeys.all(workspaceId) });
+    } else {
+      markDirty(nextDashboard);
+    }
     setPanelDialog(null);
   };
 
@@ -188,8 +199,6 @@ export function DashboardDetailPage() {
     return canvases.find((canvas) => canvas.id === panel.canvasId) ?? null;
   };
 
-  const isAlarmScenario = scenario === 'effluent_alarm' || scenario === 'pump_fault';
-
   const gridWidth = containerWidth > 0 ? containerWidth : 1200;
 
   return (
@@ -230,61 +239,12 @@ export function DashboardDetailPage() {
             ))}
           </div>
 
-          <div className="relative">
-            <span
-              aria-hidden="true"
-              className={cn(
-                'pointer-events-none absolute left-2.5 top-1/2 size-2 -translate-y-1/2 rounded-full',
-                isAlarmScenario ? 'bg-danger' : 'bg-success',
-              )}
-            />
-            <select
-              aria-label="工况情景"
-              value={scenario}
-              onChange={(event) => handleScenarioChange(event.target.value as PlantScenarioId)}
-              className={cn(
-                'h-8 appearance-none rounded-md border bg-surface pl-6 pr-7 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                isAlarmScenario
-                  ? 'border-danger/60 bg-danger-soft text-danger-soft-foreground'
-                  : 'border-line text-ink',
-              )}
-            >
-              {PLANT_SCENARIOS.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              aria-hidden="true"
-              className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted"
-            />
-          </div>
-
-          <button
-            type="button"
-            role="switch"
-            aria-checked={jitter}
-            aria-label="2s 微波动"
-            onClick={toggleJitter}
-            className="inline-flex h-8 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                'relative h-4 w-7 rounded-full transition-colors',
-                jitter ? 'bg-brand-solid' : 'bg-subtle',
-              )}
-            >
-              <span
-                className={cn(
-                  'absolute top-0.5 size-3 rounded-full bg-white transition-transform',
-                  jitter ? 'translate-x-3.5' : 'translate-x-0.5',
-                )}
-              />
-            </span>
-            2s 微波动
-          </button>
+          <SimulationControls
+            scenario={scenario}
+            onScenarioChange={handleScenarioChange}
+            jitter={jitter}
+            onToggleJitter={toggleJitter}
+          />
 
           {canManage ? (
             <Button type="button" variant="outline" className="h-8 text-xs" onClick={toggleMode}>
@@ -398,7 +358,9 @@ export function DashboardDetailPage() {
                             : `/canvases/${targetId}?mode=preview`,
                         );
                       }}
-                      onRebindCanvas={() => setPanelDialog({ dashboardId, mode: 'edit', panel })}
+                      onRebindCanvas={() =>
+                        setPanelDialog({ dashboardId, mode: 'edit', panel, autoSave: !editable })
+                      }
                     />
                   </div>
                 </section>

@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Widget, WidgetFrame } from '@iot-scada/shared';
 import {
-  ChevronDown,
   ChevronRight,
   Download,
   Grid,
@@ -18,10 +17,10 @@ import { ScadaCanvasViewer } from '@/components/scada/scada-canvas-viewer';
 import { ScadaEmbedDialog } from '@/components/scada/scada-embed-dialog';
 import { ScadaInspector } from '@/components/scada/scada-inspector';
 import { ScadaPalette } from '@/components/scada/scada-palette';
+import { SimulationControls } from '@/components/scada/simulation-controls';
 import { Button } from '@/components/ui/button';
 import { fetchMe, meQueryKey } from '@/lib/api';
 import { downloadTextFile, safeFileName } from '@/lib/download';
-import { cn } from '@/lib/utils';
 import {
   addWidgetToHistory,
   alignSelectedWidgets,
@@ -33,7 +32,6 @@ import {
   getSharedTelemetryDataSource,
   getSharedVisualizationRepository,
   markHistorySaved,
-  PLANT_SCENARIOS,
   redoHistory,
   reorderSelectedWidgets,
   selectWidgets,
@@ -257,8 +255,6 @@ export function CanvasDetailPage() {
     navigate(`/dashboards/${dashboardId}`);
   };
 
-  const isAlarmScenario = scenario === 'effluent_alarm' || scenario === 'pump_fault';
-
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-canvas text-ink">
       {/* Top toolbar */}
@@ -286,61 +282,12 @@ export function CanvasDetailPage() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <div className="relative">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'pointer-events-none absolute left-2.5 top-1/2 size-2 -translate-y-1/2 rounded-full',
-                  isAlarmScenario ? 'bg-danger' : 'bg-success',
-                )}
-              />
-              <select
-                aria-label="工况情景"
-                value={scenario}
-                onChange={(event) => handleScenarioChange(event.target.value as PlantScenarioId)}
-                className={cn(
-                  'h-8 appearance-none rounded-md border bg-surface pl-6 pr-7 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand/30',
-                  isAlarmScenario
-                    ? 'border-danger/60 bg-danger-soft text-danger-soft-foreground'
-                    : 'border-line text-ink',
-                )}
-              >
-                {PLANT_SCENARIOS.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted"
-              />
-            </div>
-
-            <button
-              type="button"
-              role="switch"
-              aria-checked={jitter}
-              aria-label="2s 微波动"
-              onClick={toggleJitter}
-              className="inline-flex h-8 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'relative h-4 w-7 rounded-full transition-colors',
-                  jitter ? 'bg-success' : 'bg-subtle',
-                )}
-              >
-                <span
-                  className={cn(
-                    'absolute top-0.5 size-3 rounded-full bg-white transition-transform',
-                    jitter ? 'translate-x-3.5' : 'translate-x-0.5',
-                  )}
-                />
-              </span>
-              2s 微波动
-            </button>
+            <SimulationControls
+              scenario={scenario}
+              onScenarioChange={handleScenarioChange}
+              jitter={jitter}
+              onToggleJitter={toggleJitter}
+            />
 
             <Button
               type="button"
@@ -406,36 +353,7 @@ export function CanvasDetailPage() {
               </div>
             ) : null}
 
-            <div className="relative">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'pointer-events-none absolute left-2.5 top-1/2 size-2 -translate-y-1/2 rounded-full',
-                  isAlarmScenario ? 'bg-danger' : 'bg-success',
-                )}
-              />
-              <select
-                aria-label="工况情景"
-                value={scenario}
-                onChange={(event) => handleScenarioChange(event.target.value as PlantScenarioId)}
-                className={cn(
-                  'h-8 appearance-none rounded-md border bg-surface pl-6 pr-7 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand/30',
-                  isAlarmScenario
-                    ? 'border-danger/60 bg-danger-soft text-danger-soft-foreground'
-                    : 'border-line text-ink',
-                )}
-              >
-                {PLANT_SCENARIOS.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted"
-              />
-            </div>
+            <SimulationControls scenario={scenario} onScenarioChange={handleScenarioChange} />
 
             {mode === 'edit' ? (
               <>

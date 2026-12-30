@@ -248,18 +248,42 @@ describe('Dashboard detail page (/dashboards/:dashboardId)', () => {
     });
   });
 
-  it('shows a safe fallback with rebind action when a referenced canvas is deleted', async () => {
+  it('shows a safe fallback and persists rebinding when a referenced canvas is deleted in view mode', async () => {
     const user = userEvent.setup();
     const repo = createLocalVisualizationRepository();
     repo.ensureSeeded(stubWorkspace.id);
+    const original = repo.getCanvas(stubWorkspace.id, 'canvas_demo_chengdong')!;
+    repo.saveCanvas(stubWorkspace.id, {
+      ...original,
+      id: 'canvas_backup_chengdong',
+      name: '城东备用工艺图',
+    });
     repo.deleteCanvas(stubWorkspace.id, 'canvas_demo_chengdong');
 
-    renderApp({ signedIn: true, route: `/dashboards/${DEMO_DASHBOARD_ID}` });
+    const { unmount } = renderApp({ signedIn: true, route: `/dashboards/${DEMO_DASHBOARD_ID}` });
 
     const scada = await screen.findByRole('region', { name: '面板：工艺流程总览' });
     expect(within(scada).getByText('关联画布不存在或已被删除')).toBeInTheDocument();
 
     await user.click(within(scada).getByRole('button', { name: '重新选择画布' }));
-    expect(await screen.findByRole('dialog', { name: DIALOG_NAME })).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: DIALOG_NAME });
+    await user.selectOptions(within(dialog).getByLabelText('关联画布'), 'canvas_backup_chengdong');
+    await user.click(within(dialog).getByRole('button', { name: '保存面板' }));
+
+    await waitFor(() => {
+      expect(within(scada).getByRole('link', { name: '全屏查看' })).toHaveAttribute(
+        'href',
+        '/canvases/canvas_backup_chengdong?mode=preview',
+      );
+    });
+
+    // Must persist across reload without requiring the user to toggle edit mode
+    unmount();
+    renderApp({ signedIn: true, route: `/dashboards/${DEMO_DASHBOARD_ID}` });
+    const reloaded = await screen.findByRole('region', { name: '面板：工艺流程总览' });
+    expect(within(reloaded).getByRole('link', { name: '全屏查看' })).toHaveAttribute(
+      'href',
+      '/canvases/canvas_backup_chengdong?mode=preview',
+    );
   });
 });

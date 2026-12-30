@@ -29,89 +29,11 @@ import {
   snapToGrid,
   type PipeKind,
 } from './pipe-geometry';
+import { readScadaPalette, type ScadaPalette } from '@/lib/theme-tokens';
 import { DEMO_TAG_MAP } from '../demo-tags';
 
 export const LOD_SCALE_THRESHOLD = 0.45;
 export const VIEWPORT_CULL_MARGIN = 160;
-
-interface ThemeColors {
-  isDark: boolean;
-  stageBg: string;
-  artboardBg: string;
-  artboardBorder: string;
-  gridDot: string;
-  surface: string;
-  surfaceMuted: string;
-  border: string;
-  text: string;
-  muted: string;
-  pipeOuter: string;
-  pipeMid: string;
-  pipeSheen: string;
-  pipeCore: string;
-  flangeFill: string;
-  flangeStroke: string;
-  alarm: string;
-  alarmBg: string;
-  success: string;
-  brand: string;
-  brandSoft: string;
-  guide: string;
-}
-
-function readThemeColors(): ThemeColors {
-  const isDark =
-    typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
-  return isDark
-    ? {
-        isDark: true,
-        stageBg: '#090e1a',
-        artboardBg: '#0b1220',
-        artboardBorder: '#1e293b',
-        gridDot: 'rgba(148, 163, 184, 0.16)',
-        surface: '#111827',
-        surfaceMuted: '#1e293b',
-        border: '#475569',
-        text: '#f8fafc',
-        muted: '#94a3b8',
-        pipeOuter: '#0f172a',
-        pipeMid: '#334155',
-        pipeSheen: '#475569',
-        pipeCore: 'rgba(255,255,255,0.16)',
-        flangeFill: '#64748b',
-        flangeStroke: '#334155',
-        alarm: '#ef4444',
-        alarmBg: '#450a0a',
-        success: '#16a34a',
-        brand: '#38bdf8',
-        brandSoft: '#0c4a6e',
-        guide: '#38bdf8',
-      }
-    : {
-        isDark: false,
-        stageBg: '#e2e8f0',
-        artboardBg: '#ffffff',
-        artboardBorder: '#cbd5e1',
-        gridDot: 'rgba(100, 116, 139, 0.16)',
-        surface: '#ffffff',
-        surfaceMuted: '#f1f5f9',
-        border: '#94a3b8',
-        text: '#0f172a',
-        muted: '#64748b',
-        pipeOuter: '#475569',
-        pipeMid: '#94a3b8',
-        pipeSheen: '#cbd5e1',
-        pipeCore: 'rgba(255,255,255,0.55)',
-        flangeFill: '#94a3b8',
-        flangeStroke: '#475569',
-        alarm: '#dc2626',
-        alarmBg: '#fee2e2',
-        success: '#16a34a',
-        brand: '#0284c7',
-        brandSoft: '#e0f2fe',
-        guide: '#0284c7',
-      };
-}
 
 function isPipeKind(kind: string): kind is PipeKind {
   return (
@@ -291,7 +213,7 @@ function buildWidgetVisual(
   rt: LeaferRuntime,
   widget: Widget,
   editable: boolean,
-  theme: ThemeColors,
+  theme: ScadaPalette,
 ): WidgetNodeRefs {
   const { Box, Ellipse, Group, Line, Path, Rect, Text } = rt;
   const { x, y, width, height, rotation } = widget.frame;
@@ -667,7 +589,7 @@ function buildWidgetVisual(
       width: 104,
       height: 24,
       cornerRadius: 12,
-      fill: theme.isDark ? '#052e16' : '#dcfce7',
+      fill: theme.successSoft,
       stroke: theme.success,
       strokeWidth: 1,
     });
@@ -1023,7 +945,7 @@ export async function createScadaLeaferController(
     EditorRotateEvent,
     EditorScaleEvent,
   } = rt;
-  let theme = readThemeColors();
+  let theme = readScadaPalette();
   let editable = options.editable;
   let gridSnap = options.gridSnap;
   let animateInEdit = options.animateInEdit ?? true;
@@ -1319,9 +1241,7 @@ export async function createScadaLeaferController(
         refs.statusPillBg.fill = evaluated.alarm
           ? theme.alarmBg
           : isRunning
-            ? theme.isDark
-              ? '#052e16'
-              : '#dcfce7'
+            ? theme.successSoft
             : theme.surfaceMuted;
         refs.statusPillBg.stroke = color;
         refs.statusPillText.fill = color;
@@ -1778,7 +1698,7 @@ export async function createScadaLeaferController(
     setSelected,
 
     refreshTheme() {
-      theme = readThemeColors();
+      theme = readScadaPalette();
       app.fill = theme.stageBg;
       app.editor.stroke = theme.brand;
       if (currentCanvas) {
