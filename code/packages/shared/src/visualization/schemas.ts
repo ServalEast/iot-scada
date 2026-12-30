@@ -92,7 +92,16 @@ export const alarmRuleSchema = z.object({
 
 export type AlarmRule = z.infer<typeof alarmRuleSchema>;
 
-export const animationTypes = ['spin', 'flow', 'blink', 'pulse', 'level', 'needle'] as const;
+export const animationTypes = [
+  'spin',
+  'flow',
+  'blink',
+  'pulse',
+  'float',
+  'shake',
+  'level',
+  'needle',
+] as const;
 export const animationTypeSchema = z.enum(animationTypes);
 export type AnimationType = z.infer<typeof animationTypeSchema>;
 
@@ -112,6 +121,17 @@ export const widgetActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('none') }),
   z.object({ type: z.literal('toggleTag'), tagId: z.string().min(1) }),
   z.object({ type: z.literal('writeTag'), tagId: z.string().min(1), value: telemetryValueSchema }),
+  z.object({ type: z.literal('detail') }),
+  z.object({
+    type: z.literal('navigate'),
+    targetType: z.enum(['canvas', 'dashboard']),
+    targetId: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal('controlPopover'),
+    tagId: z.string().min(1),
+    setpointTagId: z.string().min(1).nullable().optional(),
+  }),
 ]);
 
 export type WidgetAction = z.infer<typeof widgetActionSchema>;

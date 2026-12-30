@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/app-shell';
 import { RequireAuth } from '@/components/require-auth';
 import { AuthPage } from '@/pages/auth-page';
+import { CanvasDetailPage } from '@/pages/canvas-detail-page';
 import { CanvasesPage } from '@/pages/canvases-page';
 import { DashboardDetailPage } from '@/pages/dashboard-detail-page';
 import { DashboardsPage } from '@/pages/dashboards-page';
@@ -22,6 +23,14 @@ export default function App() {
         element={
           <RequireAuth>
             <InvitationPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/canvases/:canvasId"
+        element={
+          <RequireAuth>
+            <CanvasDetailPage />
           </RequireAuth>
         }
       />

@@ -1,50 +1,16 @@
-import type { Canvas, Condition, Dashboard, Widget } from '@iot-scada/shared';
+import type { Canvas, Dashboard } from '@iot-scada/shared';
 import { DEMO_CANVAS_ID, DEMO_DASHBOARD_ID } from './demo-seeds';
+import { extractWidgetBoundTagIds } from './scada/widget-catalog';
 
 export type CanvasStatus = 'demo' | 'embedded' | 'draft';
-
-function collectConditionTags(condition: Condition | null | undefined, tags: Set<string>): void {
-  if (!condition) {
-    return;
-  }
-  for (const predicate of condition.predicates) {
-    tags.add(predicate.tagId);
-  }
-}
-
-function collectWidgetTags(widget: Widget, tags: Set<string>): void {
-  if (widget.category === 'primitive' && widget.valueTagId) {
-    tags.add(widget.valueTagId);
-  }
-  if (widget.category === 'industrial') {
-    for (const tagId of Object.values(widget.semantic)) {
-      if (tagId) {
-        tags.add(tagId);
-      }
-    }
-  }
-  for (const rule of widget.styleRules) {
-    collectConditionTags(rule.condition, tags);
-  }
-  collectConditionTags(widget.common.visibleRule, tags);
-  collectConditionTags(widget.common.alarmRule.condition, tags);
-  for (const animation of widget.common.animations) {
-    collectConditionTags(animation.condition, tags);
-    if (animation.speedTagId) {
-      tags.add(animation.speedTagId);
-    }
-  }
-  const action = widget.common.interaction.action;
-  if (action.type !== 'none') {
-    tags.add(action.tagId);
-  }
-}
 
 /** Distinct Tag ids referenced anywhere on the Canvas (bindings, rules, actions). */
 export function countBoundTags(canvas: Canvas): number {
   const tags = new Set<string>();
   for (const widget of canvas.widgets) {
-    collectWidgetTags(widget, tags);
+    for (const tagId of extractWidgetBoundTagIds(widget)) {
+      tags.add(tagId);
+    }
   }
   return tags.size;
 }

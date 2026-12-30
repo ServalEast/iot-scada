@@ -90,6 +90,65 @@ describe('Canvas and Widget schemas', () => {
       semantic: { run: 'tag_cd_inlet_pump_run', freq: null, fault: null },
     });
   });
+
+  it('supports extended float/shake animations and detail/navigate/controlPopover actions', () => {
+    const canvas = canvasSchema.parse(
+      minimalCanvas({
+        widgets: [
+          rectWidget({
+            id: 'w-float',
+            common: {
+              animations: [{ id: 'a1', type: 'float', enabled: true }],
+              interaction: { action: { type: 'detail' } },
+            },
+          }),
+          rectWidget({
+            id: 'w-shake',
+            common: {
+              animations: [{ id: 'a2', type: 'shake', enabled: true }],
+              interaction: {
+                action: {
+                  type: 'navigate',
+                  targetType: 'dashboard',
+                  targetId: 'dashboard_demo_chengdong',
+                },
+              },
+            },
+          }),
+          {
+            id: 'w-pump',
+            category: 'industrial',
+            kind: 'pump',
+            name: '控制泵',
+            frame: { x: 0, y: 0, width: 96, height: 96 },
+            common: {
+              interaction: {
+                action: {
+                  type: 'controlPopover',
+                  tagId: 'tag_cd_blower_run',
+                  setpointTagId: 'tag_cd_blower_freq',
+                },
+              },
+            },
+          },
+        ],
+      }),
+    );
+
+    const parsed = parseCanvasExportJson(exportCanvasJson(canvas, new Date(NOW)));
+    expect(parsed).toEqual(canvas);
+    expect(parsed.widgets[0]?.common.animations[0]?.type).toBe('float');
+    expect(parsed.widgets[1]?.common.interaction.action).toEqual({
+      type: 'navigate',
+      targetType: 'dashboard',
+      targetId: 'dashboard_demo_chengdong',
+    });
+    expect(parsed.widgets[2]?.common.interaction.action).toEqual({
+      type: 'controlPopover',
+      tagId: 'tag_cd_blower_run',
+      setpointTagId: 'tag_cd_blower_freq',
+    });
+  });
 });
 
 describe('Dashboard and Panel schemas', () => {
