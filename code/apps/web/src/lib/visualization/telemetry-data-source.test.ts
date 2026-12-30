@@ -211,4 +211,28 @@ describe('Simulation TelemetryDataSource', () => {
     expect(lastValue).toBeGreaterThan(39);
     expect(lastValue).toBeLessThan(46);
   });
+
+  it('couples pump and blower writes to flow, status, and dissolved oxygen in a single notification', () => {
+    const source = createSimulationTelemetryDataSource();
+    const listener = vi.fn();
+    source.subscribe(listener);
+
+    source.writeTag('tag_cd_inlet_pump_run', false);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(source.getReading('tag_cd_inlet_flow')?.value).toBe(0);
+    expect(source.getReading('tag_cd_inlet_pump_status')?.value).toBe('停机');
+
+    source.writeTag('tag_cd_inlet_pump_run', true);
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(source.getReading('tag_cd_inlet_flow')?.value as number).toBeGreaterThan(0);
+    expect(source.getReading('tag_cd_inlet_pump_status')?.value).toBe('运行');
+
+    source.writeTag('tag_cd_blower_freq', 0);
+    expect(source.getReading('tag_cd_blower_run')?.value).toBe(false);
+    expect(source.getReading('tag_cd_do_level')?.value).toBe(1.2);
+
+    source.writeTag('tag_cd_blower_freq', 50);
+    expect(source.getReading('tag_cd_blower_run')?.value).toBe(true);
+    expect(source.getReading('tag_cd_do_level')?.value).toBe(6);
+  });
 });

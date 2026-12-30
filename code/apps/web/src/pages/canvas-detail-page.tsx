@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ScadaCanvasStage } from '@/components/scada/scada-canvas-stage';
+import { ScadaCanvasViewer } from '@/components/scada/scada-canvas-viewer';
 import { ScadaEmbedDialog } from '@/components/scada/scada-embed-dialog';
 import { ScadaInspector } from '@/components/scada/scada-inspector';
 import { ScadaPalette } from '@/components/scada/scada-palette';
@@ -64,6 +65,7 @@ export function CanvasDetailPage() {
   const [zoom, setZoom] = useState(1);
   const [fitSignal, setFitSignal] = useState(0);
   const [scenario, setScenario] = useState<PlantScenarioId>(dataSource.getScenario());
+  const [jitter, setJitter] = useState(dataSource.isJitterEnabled());
   const [embedOpen, setEmbedOpen] = useState(false);
 
   const meQuery = useQuery({ queryKey: meQueryKey, queryFn: fetchMe });
@@ -195,6 +197,17 @@ export function CanvasDetailPage() {
     setScenario(nextScenario);
   };
 
+  const toggleJitter = () => {
+    const next = !jitter;
+    dataSource.setJitterEnabled(next);
+    setJitter(next);
+  };
+
+  const linkedDashboard =
+    allDashboards.find((dashboard) =>
+      dashboard.panels.some((panel) => panel.type === 'scada' && panel.canvasId === canvas.id),
+    ) ?? null;
+
   const handleExport = () => {
     const json = repository.exportCanvas(canvas);
     downloadTextFile(safeFileName(canvas.name, '.json'), json, 'application/json');
@@ -247,7 +260,106 @@ export function CanvasDetailPage() {
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-canvas text-ink">
       {/* Top toolbar */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
+      {mode === 'preview' ? (
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
+          <div className="flex min-w-0 items-center gap-3">
+            {canManage ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 shrink-0 text-xs"
+                onClick={() => setMode('edit')}
+              >
+                返回编辑
+              </Button>
+            ) : (
+              <Button asChild variant="outline" size="sm" className="h-8 shrink-0 text-xs">
+                <Link to="/canvases">返回画布列表</Link>
+              </Button>
+            )}
+            <nav aria-label="面包屑" className="flex min-w-0 items-center gap-1.5 text-sm">
+              <span className="truncate font-semibold text-ink">{canvas.name} · 运行预览</span>
+            </nav>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="relative">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute left-2.5 top-1/2 size-2 -translate-y-1/2 rounded-full',
+                  isAlarmScenario ? 'bg-danger' : 'bg-success',
+                )}
+              />
+              <select
+                aria-label="工况情景"
+                value={scenario}
+                onChange={(event) => handleScenarioChange(event.target.value as PlantScenarioId)}
+                className={cn(
+                  'h-8 appearance-none rounded-md border bg-surface pl-6 pr-7 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand/30',
+                  isAlarmScenario
+                    ? 'border-danger/60 bg-danger-soft text-danger-soft-foreground'
+                    : 'border-line text-ink',
+                )}
+              >
+                {PLANT_SCENARIOS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted"
+              />
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={jitter}
+              aria-label="2s 微波动"
+              onClick={toggleJitter}
+              className="inline-flex h-8 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'relative h-4 w-7 rounded-full transition-colors',
+                  jitter ? 'bg-success' : 'bg-subtle',
+                )}
+              >
+                <span
+                  className={cn(
+                    'absolute top-0.5 size-3 rounded-full bg-white transition-transform',
+                    jitter ? 'translate-x-3.5' : 'translate-x-0.5',
+                  )}
+                />
+              </span>
+              2s 微波动
+            </button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1 text-xs"
+              onClick={() => setFitSignal((tick) => tick + 1)}
+            >
+              <Maximize2 aria-hidden="true" className="size-3.5" />
+              适配窗口
+            </Button>
+
+            <Button asChild size="sm" className="h-8 gap-1 text-xs">
+              <Link to={linkedDashboard ? `/dashboards/${linkedDashboard.id}` : '/dashboards'}>
+                进入大屏视图
+              </Link>
+            </Button>
+          </div>
+        </header>
+      ) : (
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
         <div className="flex min-w-0 items-center gap-3">
           <nav aria-label="面包屑" className="flex min-w-0 items-center gap-1.5 text-sm">
             <Link
@@ -275,27 +387,17 @@ export function CanvasDetailPage() {
             >
               <button
                 type="button"
-                aria-pressed={mode === 'edit'}
+                aria-pressed={true}
                 onClick={() => setMode('edit')}
-                className={cn(
-                  'h-7 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  mode === 'edit'
-                    ? 'bg-surface text-ink shadow-xs'
-                    : 'text-ink-secondary hover:text-ink',
-                )}
+                className="h-7 rounded-md bg-surface px-3 text-xs font-medium text-ink shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 编辑
               </button>
               <button
                 type="button"
-                aria-pressed={mode === 'preview'}
+                aria-pressed={false}
                 onClick={() => setMode('preview')}
-                className={cn(
-                  'h-7 rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  mode === 'preview'
-                    ? 'bg-surface text-ink shadow-xs'
-                    : 'text-ink-secondary hover:text-ink',
-                )}
+                className="h-7 rounded-md px-3 text-xs font-medium text-ink-secondary transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 运行预览
               </button>
@@ -414,6 +516,7 @@ export function CanvasDetailPage() {
           ) : null}
         </div>
       </header>
+      )}
 
       {/* Main workspace */}
       {mode === 'edit' ? (
@@ -449,8 +552,19 @@ export function CanvasDetailPage() {
           />
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 items-center justify-center bg-canvas p-6 text-sm text-ink-secondary">
-          运行预览模式（{canvas.name}）
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <ScadaCanvasViewer
+            canvas={canvas}
+            dataSource={dataSource}
+            fitSignal={fitSignal}
+            onNavigateTarget={(targetType, targetId) => {
+              navigate(
+                targetType === 'dashboard'
+                  ? `/dashboards/${targetId}`
+                  : `/canvases/${targetId}?mode=preview`,
+              );
+            }}
+          />
         </div>
       )}
 

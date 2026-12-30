@@ -297,10 +297,48 @@ export function createSimulationTelemetryDataSource(
           throw new Error(`Tag ${tag.name} 不能大于 ${tag.max}`);
         }
       }
-      readings = {
+      const ts = new Date(now()).toISOString();
+      const next: Record<string, TagReading> = {
         ...readings,
-        [tagId]: { value, quality: 'good', ts: new Date(now()).toISOString() },
+        [tagId]: { value, quality: 'good', ts },
       };
+
+      // Lightweight process coupling so simulated write-backs propagate across
+      // pump, pipe flow, blower frequency, and dissolved oxygen in one batch.
+      if (tagId === 'tag_cd_inlet_pump_run') {
+        if (value === false) {
+          next.tag_cd_inlet_flow = { value: 0, quality: 'good', ts };
+          next.tag_cd_inlet_pump_status = { value: '停机', quality: 'good', ts };
+        } else if (value === true) {
+          const baseFlow = SCENARIO_VALUES[scenario].tag_cd_inlet_flow ?? NORMAL_VALUES.tag_cd_inlet_flow ?? 126.4;
+          const restoredFlow = typeof baseFlow === 'number' && baseFlow > 0 ? baseFlow : 126.4;
+          next.tag_cd_inlet_flow = { value: restoredFlow, quality: 'good', ts };
+          next.tag_cd_inlet_pump_status = { value: '运行', quality: 'good', ts };
+        }
+      } else if (tagId === 'tag_cd_blower_run') {
+        if (value === false) {
+          next.tag_cd_blower_freq = { value: 0, quality: 'good', ts };
+          next.tag_cd_do_level = { value: 1.2, quality: 'good', ts };
+        } else if (value === true) {
+          const currentFreq = next.tag_cd_blower_freq?.value;
+          const restoredFreq = typeof currentFreq === 'number' && currentFreq > 0 ? currentFreq : 35;
+          next.tag_cd_blower_freq = { value: restoredFreq, quality: 'good', ts };
+          next.tag_cd_do_level = {
+            value: roundTo(clamp(1.2 + (restoredFreq / 50) * 4.8, 0, 10)),
+            quality: 'good',
+            ts,
+          };
+        }
+      } else if (tagId === 'tag_cd_blower_freq' && typeof value === 'number') {
+        next.tag_cd_blower_run = { value: value > 0, quality: 'good', ts };
+        next.tag_cd_do_level = {
+          value: roundTo(clamp(1.2 + (value / 50) * 4.8, 0, 10)),
+          quality: 'good',
+          ts,
+        };
+      }
+
+      readings = next;
       notify();
     },
 
