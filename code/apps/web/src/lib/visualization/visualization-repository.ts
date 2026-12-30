@@ -61,7 +61,7 @@ function removeById<T extends { id: string }>(items: T[], id: string): T[] {
   return items.filter((item) => item.id !== id);
 }
 
-function createId(prefix: string): string {
+export function createVisualizationId(prefix: string): string {
   const random =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
@@ -136,7 +136,7 @@ export function createLocalVisualizationRepository(
     prefix: string,
   ): T {
     const ts = new Date(now()).toISOString();
-    return { ...parsed, id: createId(prefix), createdAt: ts, updatedAt: ts };
+    return { ...parsed, id: createVisualizationId(prefix), createdAt: ts, updatedAt: ts };
   }
 
   return {
