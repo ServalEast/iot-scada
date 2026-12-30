@@ -1,5 +1,5 @@
 import type { Canvas, Condition, Dashboard, Widget } from '@iot-scada/shared';
-import { DEMO_CANVAS_ID } from './demo-seeds';
+import { DEMO_CANVAS_ID, DEMO_DASHBOARD_ID } from './demo-seeds';
 
 export type CanvasStatus = 'demo' | 'embedded' | 'draft';
 
@@ -70,8 +70,44 @@ export function canvasStatus(
   return isEmbeddedInDashboards(canvas.id, dashboards) ? 'embedded' : 'draft';
 }
 
-/** Picks a non-colliding "副本" name for duplicating a Canvas. */
-export function duplicateCanvasName(baseName: string, existingNames: Iterable<string>): string {
+/** Distinct Tag ids referenced by a Dashboard's data Panels (scada Panels excluded). */
+export function countDashboardBoundTags(dashboard: Dashboard): number {
+  const tags = new Set<string>();
+  for (const panel of dashboard.panels) {
+    if (panel.type === 'chart') {
+      for (const series of panel.series) {
+        tags.add(series.tagId);
+      }
+    } else if (panel.type === 'stat' || panel.type === 'gauge') {
+      tags.add(panel.tagId);
+    } else if (panel.type === 'table') {
+      for (const tagId of panel.tagIds) {
+        tags.add(tagId);
+      }
+    }
+  }
+  return tags.size;
+}
+
+export function hasScadaPanel(dashboard: Dashboard): boolean {
+  return dashboard.panels.some((panel) => panel.type === 'scada');
+}
+
+export type DashboardStatus = 'demo' | 'embedded' | 'charts';
+
+/** Status shown on a Dashboard card: seeded demo first, then embedded SCADA, else charts-only. */
+export function dashboardStatus(
+  dashboard: Dashboard,
+  demoDashboardId: string = DEMO_DASHBOARD_ID,
+): DashboardStatus {
+  if (dashboard.id === demoDashboardId) {
+    return 'demo';
+  }
+  return hasScadaPanel(dashboard) ? 'embedded' : 'charts';
+}
+
+/** Picks a non-colliding "副本" name for duplicating a Canvas or Dashboard. */
+export function duplicateName(baseName: string, existingNames: Iterable<string>): string {
   const taken = new Set(existingNames);
   const first = `${baseName} 副本`;
   if (!taken.has(first)) {

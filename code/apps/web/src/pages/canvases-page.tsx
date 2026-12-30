@@ -17,7 +17,7 @@ import {
   canvasStatus,
   countBoundTags,
   createVisualizationId,
-  duplicateCanvasName,
+  duplicateName,
   getSharedVisualizationRepository,
   visualizationQueryKeys,
 } from '@/lib/visualization';
@@ -98,7 +98,7 @@ export function CanvasesPage() {
       return repository.saveCanvas(workspaceId, {
         ...canvas,
         id: createVisualizationId('canvas'),
-        name: duplicateCanvasName(canvas.name, existingNames),
+        name: duplicateName(canvas.name, existingNames),
         createdAt: ts,
         updatedAt: ts,
       });

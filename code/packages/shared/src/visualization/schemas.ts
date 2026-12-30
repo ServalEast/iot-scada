@@ -364,6 +364,7 @@ export const chartPanelSchema = z.object({
   chartType: z.enum(['line', 'area']).default('line'),
   series: z.array(chartSeriesSchema).min(1),
   unit: z.string().nullable().default(null),
+  thresholds: z.array(panelThresholdSchema).default([]),
 });
 
 export const statPanelSchema = z.object({
