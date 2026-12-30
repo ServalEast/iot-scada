@@ -830,7 +830,8 @@ function buildWidgetVisual(
       strokeWidth: 7,
       opacity: 0.28,
     });
-    const needle = new Group({ x: 0, y: 0, around: 'center', rotation: -45 });
+    // Rotate strictly around local (0, 0) — the dial center — not the needle bbox center.
+    const needle = new Group({ x: 0, y: 0, rotation: -45 });
     needle.add(
       new Line({
         points: [0, 12, 0, -r * 0.66],
@@ -839,15 +840,13 @@ function buildWidgetVisual(
         strokeCap: 'round',
       }),
     );
-    needle.add(
-      new Ellipse({
-        x: -7,
-        y: -7,
-        width: 14,
-        height: 14,
-        fill: theme.text,
-      }),
-    );
+    const pivot = new Ellipse({
+      x: -7,
+      y: -7,
+      width: 14,
+      height: 14,
+      fill: theme.text,
+    });
     const title = new Text({
       x: -hw - 16,
       y: -hh - 34,
@@ -871,6 +870,7 @@ function buildWidgetVisual(
     animGroup.add(face);
     animGroup.add(innerArc);
     animGroup.add(needle);
+    animGroup.add(pivot);
     animGroup.add(title);
     animGroup.add(readout);
     refs.primaryShape = face;
