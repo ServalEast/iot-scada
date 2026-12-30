@@ -170,8 +170,7 @@ export function resolveLocalPolylinePoints(
   height: number,
   points?: readonly Point[],
 ): Point[] {
-  const source =
-    points && points.length >= 2 ? points : defaultPipePolyPoints(width, height);
+  const source = points && points.length >= 2 ? points : defaultPipePolyPoints(width, height);
   const hw = width / 2;
   const hh = height / 2;
   return source.map((point) => ({ x: point.x - hw, y: point.y - hh }));

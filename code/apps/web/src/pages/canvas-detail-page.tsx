@@ -112,8 +112,7 @@ export function CanvasDetailPage() {
         return;
       }
       setHistoryState((prev) => {
-        const base =
-          prev?.canvasId === canvasId ? prev.history : createEditorHistory(savedCanvas);
+        const base = prev?.canvasId === canvasId ? prev.history : createEditorHistory(savedCanvas);
         return { canvasId, history: updater(base) };
       });
     },
@@ -135,7 +134,10 @@ export function CanvasDetailPage() {
       if (mod && event.key.toLowerCase() === 'z' && !event.shiftKey) {
         event.preventDefault();
         applyHistory(undoHistory);
-      } else if ((mod && event.key.toLowerCase() === 'z' && event.shiftKey) || (mod && event.key.toLowerCase() === 'y')) {
+      } else if (
+        (mod && event.key.toLowerCase() === 'z' && event.shiftKey) ||
+        (mod && event.key.toLowerCase() === 'y')
+      ) {
         event.preventDefault();
         applyHistory(redoHistory);
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
@@ -189,7 +191,7 @@ export function CanvasDetailPage() {
     for (const [id, frame] of updates.entries()) {
       patches.set(id, (widget) => ({ ...widget, frame }));
     }
-    applyHistory((current) => updateWidgetsInHistory(current, patches, { recordHistory: false }));
+    applyHistory((current) => updateWidgetsInHistory(current, patches));
   };
 
   const handleScenarioChange = (nextScenario: PlantScenarioId) => {
@@ -360,162 +362,162 @@ export function CanvasDetailPage() {
         </header>
       ) : (
         <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <nav aria-label="面包屑" className="flex min-w-0 items-center gap-1.5 text-sm">
-            <Link
-              to="/canvases"
-              className="shrink-0 text-ink-secondary transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              组态画布
-            </Link>
-            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
-            <span className="truncate font-semibold text-ink">{canvas.name}</span>
-          </nav>
-          {history.dirty && mode === 'edit' ? (
-            <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-[10px] font-medium text-warning-soft-foreground">
-              未保存
-            </span>
-          ) : null}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          {canManage ? (
-            <div
-              role="group"
-              aria-label="编辑器模式"
-              className="flex items-center gap-0.5 rounded-lg border border-line bg-subtle p-0.5"
-            >
-              <button
-                type="button"
-                aria-pressed={true}
-                onClick={() => setMode('edit')}
-                className="h-7 rounded-md bg-surface px-3 text-xs font-medium text-ink shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <div className="flex min-w-0 items-center gap-3">
+            <nav aria-label="面包屑" className="flex min-w-0 items-center gap-1.5 text-sm">
+              <Link
+                to="/canvases"
+                className="shrink-0 text-ink-secondary transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                编辑
-              </button>
-              <button
-                type="button"
-                aria-pressed={false}
-                onClick={() => setMode('preview')}
-                className="h-7 rounded-md px-3 text-xs font-medium text-ink-secondary transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                运行预览
-              </button>
-            </div>
-          ) : null}
-
-          <div className="relative">
-            <span
-              aria-hidden="true"
-              className={cn(
-                'pointer-events-none absolute left-2.5 top-1/2 size-2 -translate-y-1/2 rounded-full',
-                isAlarmScenario ? 'bg-danger' : 'bg-success',
-              )}
-            />
-            <select
-              aria-label="工况情景"
-              value={scenario}
-              onChange={(event) => handleScenarioChange(event.target.value as PlantScenarioId)}
-              className={cn(
-                'h-8 appearance-none rounded-md border bg-surface pl-6 pr-7 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand/30',
-                isAlarmScenario
-                  ? 'border-danger/60 bg-danger-soft text-danger-soft-foreground'
-                  : 'border-line text-ink',
-              )}
-            >
-              {PLANT_SCENARIOS.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              aria-hidden="true"
-              className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted"
-            />
+                组态画布
+              </Link>
+              <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
+              <span className="truncate font-semibold text-ink">{canvas.name}</span>
+            </nav>
+            {history.dirty && mode === 'edit' ? (
+              <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-[10px] font-medium text-warning-soft-foreground">
+                未保存
+              </span>
+            ) : null}
           </div>
 
-          {mode === 'edit' ? (
-            <>
-              <div className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label="撤销"
-                disabled={history.past.length === 0}
-                className="size-8"
-                onClick={() => applyHistory(undoHistory)}
+          <div className="flex shrink-0 items-center gap-2">
+            {canManage ? (
+              <div
+                role="group"
+                aria-label="编辑器模式"
+                className="flex items-center gap-0.5 rounded-lg border border-line bg-subtle p-0.5"
               >
-                <Undo2 aria-hidden="true" className="size-3.5" />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label="重做"
-                disabled={history.future.length === 0}
-                className="size-8"
-                onClick={() => applyHistory(redoHistory)}
+                <button
+                  type="button"
+                  aria-pressed={true}
+                  onClick={() => setMode('edit')}
+                  className="h-7 rounded-md bg-surface px-3 text-xs font-medium text-ink shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  编辑
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={false}
+                  onClick={() => setMode('preview')}
+                  className="h-7 rounded-md px-3 text-xs font-medium text-ink-secondary transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  运行预览
+                </button>
+              </div>
+            ) : null}
+
+            <div className="relative">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute left-2.5 top-1/2 size-2 -translate-y-1/2 rounded-full',
+                  isAlarmScenario ? 'bg-danger' : 'bg-success',
+                )}
+              />
+              <select
+                aria-label="工况情景"
+                value={scenario}
+                onChange={(event) => handleScenarioChange(event.target.value as PlantScenarioId)}
+                className={cn(
+                  'h-8 appearance-none rounded-md border bg-surface pl-6 pr-7 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand/30',
+                  isAlarmScenario
+                    ? 'border-danger/60 bg-danger-soft text-danger-soft-foreground'
+                    : 'border-line text-ink',
+                )}
               >
-                <Redo2 aria-hidden="true" className="size-3.5" />
-              </Button>
-              <Button
-                type="button"
-                variant={gridSnap ? 'default' : 'outline'}
-                size="icon"
-                aria-label="网格吸附"
-                aria-pressed={gridSnap}
-                className="size-8"
-                onClick={() => setGridSnap((enabled) => !enabled)}
-              >
-                <Grid aria-hidden="true" className="size-3.5" />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label="适配窗口"
-                className="h-8 gap-1 px-2.5 text-xs tabular-nums"
-                onClick={() => setFitSignal((tick) => tick + 1)}
-              >
-                <Maximize2 aria-hidden="true" className="size-3" />
-                {Math.round(zoom * 100)}%
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8 gap-1.5 text-xs"
-                onClick={handleExport}
-              >
-                <Download aria-hidden="true" className="size-3.5" />
-                导出 JSON
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8 gap-1.5 text-xs"
-                onClick={() => setEmbedOpen(true)}
-              >
-                <LayoutGrid aria-hidden="true" className="size-3.5" />
-                嵌入大屏
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={!history.dirty}
-                className="h-8 gap-1.5 text-xs"
-                onClick={handleSave}
-              >
-                <Save aria-hidden="true" className="size-3.5" />
-                保存
-              </Button>
-            </>
-          ) : null}
-        </div>
-      </header>
+                {PLANT_SCENARIOS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted"
+              />
+            </div>
+
+            {mode === 'edit' ? (
+              <>
+                <div className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="撤销"
+                  disabled={history.past.length === 0}
+                  className="size-8"
+                  onClick={() => applyHistory(undoHistory)}
+                >
+                  <Undo2 aria-hidden="true" className="size-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="重做"
+                  disabled={history.future.length === 0}
+                  className="size-8"
+                  onClick={() => applyHistory(redoHistory)}
+                >
+                  <Redo2 aria-hidden="true" className="size-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant={gridSnap ? 'default' : 'outline'}
+                  size="icon"
+                  aria-label="网格吸附"
+                  aria-pressed={gridSnap}
+                  className="size-8"
+                  onClick={() => setGridSnap((enabled) => !enabled)}
+                >
+                  <Grid aria-hidden="true" className="size-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label="适配窗口"
+                  className="h-8 gap-1 px-2.5 text-xs tabular-nums"
+                  onClick={() => setFitSignal((tick) => tick + 1)}
+                >
+                  <Maximize2 aria-hidden="true" className="size-3" />
+                  {Math.round(zoom * 100)}%
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={handleExport}
+                >
+                  <Download aria-hidden="true" className="size-3.5" />
+                  导出 JSON
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => setEmbedOpen(true)}
+                >
+                  <LayoutGrid aria-hidden="true" className="size-3.5" />
+                  嵌入大屏
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={!history.dirty}
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={handleSave}
+                >
+                  <Save aria-hidden="true" className="size-3.5" />
+                  保存
+                </Button>
+              </>
+            ) : null}
+          </div>
+        </header>
       )}
 
       {/* Main workspace */}
@@ -547,8 +549,12 @@ export function CanvasDetailPage() {
             }
             onDuplicateSelected={() => applyHistory(duplicateSelectedWidgets)}
             onDeleteSelected={() => applyHistory(deleteSelectedWidgets)}
-            onReorderSelected={(dir) => applyHistory((current) => reorderSelectedWidgets(current, dir))}
-            onAlignSelected={(align) => applyHistory((current) => alignSelectedWidgets(current, align))}
+            onReorderSelected={(dir) =>
+              applyHistory((current) => reorderSelectedWidgets(current, dir))
+            }
+            onAlignSelected={(align) =>
+              applyHistory((current) => alignSelectedWidgets(current, align))
+            }
           />
         </div>
       ) : (

@@ -151,7 +151,8 @@ function ConditionEditor({ condition, onChange }: ConditionEditorProps) {
           const nextTag = DEMO_TAGS.find((item) => item.id === tagId);
           patchPredicate({
             tagId,
-            value: nextTag?.dataType === 'boolean' ? true : nextTag?.dataType === 'number' ? 50 : '',
+            value:
+              nextTag?.dataType === 'boolean' ? true : nextTag?.dataType === 'number' ? 50 : '',
           });
         }}
       >
@@ -202,7 +203,11 @@ export interface ScadaInspectorProps {
   allDashboards: readonly Dashboard[];
   selectedIds: readonly string[];
   onUpdateCanvasMeta: (
-    meta: Partial<{ name: string; artboard: { width: number; height: number }; background: string | null }>,
+    meta: Partial<{
+      name: string;
+      artboard: { width: number; height: number };
+      background: string | null;
+    }>,
   ) => void;
   onUpdateWidget: (widgetId: string, updater: (widget: Widget) => Widget) => void;
   onDuplicateSelected: () => void;
@@ -520,7 +525,10 @@ export function ScadaInspector({
             >
               {item.label}
               {active ? (
-                <span aria-hidden="true" className="absolute bottom-0 left-2 right-2 h-0.5 bg-brand" />
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0 left-2 right-2 h-0.5 bg-brand"
+                />
               ) : null}
             </button>
           );
@@ -730,7 +738,10 @@ export function ScadaInspector({
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="appearance-textcolor" className="text-[11px] text-ink-secondary">
+                    <Label
+                      htmlFor="appearance-textcolor"
+                      className="text-[11px] text-ink-secondary"
+                    >
                       文字色
                     </Label>
                     <Input
@@ -1000,7 +1011,10 @@ export function ScadaInspector({
                 <p className="text-[11px] text-ink-muted">未配置额外动效</p>
               ) : (
                 selected.common.animations.map((anim) => (
-                  <div key={anim.id} className="space-y-1.5 rounded-lg border border-line bg-canvas p-2">
+                  <div
+                    key={anim.id}
+                    className="space-y-1.5 rounded-lg border border-line bg-canvas p-2"
+                  >
                     <div className="flex items-center gap-1.5">
                       <input
                         type="checkbox"
@@ -1167,9 +1181,7 @@ export function ScadaInspector({
                   id="interaction-action-type"
                   aria-label="运行态点击交互"
                   value={action.type}
-                  onChange={(nextType) =>
-                    handleActionTypeChange(nextType as WidgetAction['type'])
-                  }
+                  onChange={(nextType) => handleActionTypeChange(nextType as WidgetAction['type'])}
                 >
                   <option value="none">无动作</option>
                   <option value="controlPopover">弹出启停 / 调频控制（写入 Tag）</option>
@@ -1200,7 +1212,9 @@ export function ScadaInspector({
 
               {action.type === 'controlPopover' ? (
                 <div className="space-y-1">
-                  <Label className="text-[11px] text-ink-secondary">频率/数值设定 Tag（可选）</Label>
+                  <Label className="text-[11px] text-ink-secondary">
+                    频率/数值设定 Tag（可选）
+                  </Label>
                   <SelectField
                     aria-label="频率设定 Tag"
                     value={action.setpointTagId ?? ''}

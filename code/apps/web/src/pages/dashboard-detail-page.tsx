@@ -1,13 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   telemetryRanges,
+  type Canvas,
   type Dashboard,
   type Panel,
   type TelemetryRange,
 } from '@iot-scada/shared';
-import { ChevronRight, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ReactGridLayout, { useContainerWidth, type Layout } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import { PanelBody, PanelHeaderMeta } from '@/components/dashboard-panel-content';
@@ -31,6 +32,7 @@ type PanelDialogState =
 
 export function DashboardDetailPage() {
   const { dashboardId = '' } = useParams();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const mode: 'edit' | 'view' = searchParams.get('mode') === 'edit' ? 'edit' : 'view';
   const queryClient = useQueryClient();
@@ -179,12 +181,14 @@ export function DashboardDetailPage() {
     markDirty({ ...dashboard, panels });
   };
 
-  const canvasNameFor = (panel: Panel): string | null => {
+  const canvasFor = (panel: Panel): Canvas | null => {
     if (panel.type !== 'scada') {
       return null;
     }
-    return canvases.find((canvas) => canvas.id === panel.canvasId)?.name ?? null;
+    return canvases.find((canvas) => canvas.id === panel.canvasId) ?? null;
   };
+
+  const isAlarmScenario = scenario === 'effluent_alarm' || scenario === 'pump_fault';
 
   const gridWidth = containerWidth > 0 ? containerWidth : 1200;
 
@@ -226,18 +230,36 @@ export function DashboardDetailPage() {
             ))}
           </div>
 
-          <select
-            aria-label="工况情景"
-            value={scenario}
-            onChange={(event) => handleScenarioChange(event.target.value as PlantScenarioId)}
-            className="h-8 rounded-md border border-line bg-surface px-2.5 text-xs font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {PLANT_SCENARIOS.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'pointer-events-none absolute left-2.5 top-1/2 size-2 -translate-y-1/2 rounded-full',
+                isAlarmScenario ? 'bg-danger' : 'bg-success',
+              )}
+            />
+            <select
+              aria-label="工况情景"
+              value={scenario}
+              onChange={(event) => handleScenarioChange(event.target.value as PlantScenarioId)}
+              className={cn(
+                'h-8 appearance-none rounded-md border bg-surface pl-6 pr-7 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                isAlarmScenario
+                  ? 'border-danger/60 bg-danger-soft text-danger-soft-foreground'
+                  : 'border-line text-ink',
+              )}
+            >
+              {PLANT_SCENARIOS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted"
+            />
+          </div>
 
           <button
             type="button"
@@ -352,7 +374,11 @@ export function DashboardDetailPage() {
                           </button>
                         </>
                       ) : (
-                        <PanelHeaderMeta panel={panel} readings={readings} />
+                        <PanelHeaderMeta
+                          panel={panel}
+                          readings={readings}
+                          canvasExists={panel.type !== 'scada' || canvasFor(panel) !== null}
+                        />
                       )}
                     </div>
                   </header>
@@ -363,7 +389,16 @@ export function DashboardDetailPage() {
                       readings={readings}
                       dataSource={dataSource}
                       range={range}
-                      canvasName={canvasNameFor(panel)}
+                      canvas={canvasFor(panel)}
+                      canManage={canManage}
+                      onNavigateTarget={(targetType, targetId) => {
+                        navigate(
+                          targetType === 'dashboard'
+                            ? `/dashboards/${targetId}`
+                            : `/canvases/${targetId}?mode=preview`,
+                        );
+                      }}
+                      onRebindCanvas={() => setPanelDialog({ dashboardId, mode: 'edit', panel })}
                     />
                   </div>
                 </section>

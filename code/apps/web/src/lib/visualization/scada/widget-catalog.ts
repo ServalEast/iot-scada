@@ -293,7 +293,9 @@ export function createWidgetFromCatalog(
         name: kind === 'pump' ? '水泵' : '风机',
         frame,
         appearance: { fill: '#0284c7', stroke: '#0284c7', strokeWidth: 3 },
-        common: { animations: [{ id: createVisualizationId('anim'), type: 'spin', enabled: true }] },
+        common: {
+          animations: [{ id: createVisualizationId('anim'), type: 'spin', enabled: true }],
+        },
       });
     case 'valve':
       return widgetSchema.parse({
@@ -345,7 +347,9 @@ export function createWidgetFromCatalog(
               ],
             }
           : {}),
-        common: { animations: [{ id: createVisualizationId('anim'), type: 'flow', enabled: true }] },
+        common: {
+          animations: [{ id: createVisualizationId('anim'), type: 'flow', enabled: true }],
+        },
       });
   }
 }

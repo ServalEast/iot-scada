@@ -7,11 +7,7 @@ import {
   createScadaLeaferController,
   type ScadaLeaferController,
 } from '@/lib/visualization/scada/scada-leafer-renderer';
-import {
-  snapToGrid,
-  type CatalogWidgetKind,
-  type TelemetryReadings,
-} from '@/lib/visualization';
+import { snapToGrid, type CatalogWidgetKind, type TelemetryReadings } from '@/lib/visualization';
 
 export interface ScadaCanvasStageProps {
   canvas: Canvas;

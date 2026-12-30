@@ -1,8 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSharedTelemetryDataSource } from '@/lib/visualization';
-import { renderApp } from '@/test/app-harness';
+import {
+  createLocalVisualizationRepository,
+  getSharedTelemetryDataSource,
+} from '@/lib/visualization';
+import { renderApp, stubWorkspace } from '@/test/app-harness';
 
 const { setOptionMock } = vi.hoisted(() => ({ setOptionMock: vi.fn() }));
 
@@ -54,8 +57,11 @@ describe('Dashboard detail page (/dashboards/:dashboardId)', () => {
 
     const scada = screen.getByRole('region', { name: '面板：工艺流程总览' });
     expect(within(scada).getByText('可点击控制')).toBeInTheDocument();
-    expect(within(scada).getByText('内嵌 SCADA 画布')).toBeInTheDocument();
-    expect(within(scada).getByText('已关联画布：城东污水处理站工艺流程图')).toBeInTheDocument();
+    expect(within(scada).getByRole('link', { name: '全屏查看' })).toHaveAttribute(
+      'href',
+      '/canvases/canvas_demo_chengdong?mode=preview',
+    );
+    expect(within(scada).getByText('设备控制')).toBeInTheDocument();
 
     const table = screen.getByRole('region', { name: '面板：关键点位状态' });
     expect(within(table).getByText('进水流量 · inlet_flow')).toBeInTheDocument();
@@ -215,9 +221,45 @@ describe('Dashboard detail page (/dashboards/:dashboardId)', () => {
     await user.click(within(dialog).getByRole('button', { name: '添加到大屏' }));
 
     const scadaPanel = await screen.findByRole('region', { name: '面板：工艺流程图（副屏）' });
-    expect(within(scadaPanel).getByText('内嵌 SCADA 画布')).toBeInTheDocument();
-    expect(
-      within(scadaPanel).getByText('已关联画布：城东污水处理站工艺流程图'),
-    ).toBeInTheDocument();
+    expect(within(scadaPanel).getByText('设备控制')).toBeInTheDocument();
+  });
+
+  it('syncs KPI card and status table when controlling a pump inside the embedded SCADA panel', async () => {
+    const user = userEvent.setup();
+    renderApp({ signedIn: true, route: `/dashboards/${DEMO_DASHBOARD_ID}` });
+
+    const flow = await screen.findByRole('region', { name: '面板：进水流量' });
+    const table = screen.getByRole('region', { name: '面板：关键点位状态' });
+    const scada = screen.getByRole('region', { name: '面板：工艺流程总览' });
+    expect(within(flow).getByText('126.4')).toBeInTheDocument();
+
+    await user.click(within(scada).getByText('设备控制'));
+    const menu = await within(scada).findByRole('menu', { name: '可交互元件' });
+    await user.click(within(menu).getByRole('menuitem', { name: '进水泵 P-01' }));
+
+    const controlDialog = await within(scada).findByRole('dialog', {
+      name: '进水泵 P-01 · 写点控制',
+    });
+    await user.click(within(controlDialog).getByRole('button', { name: '停机' }));
+
+    await waitFor(() => {
+      expect(within(flow).getByText('0.0')).toBeInTheDocument();
+      expect(within(table).getByText('0.0')).toBeInTheDocument();
+    });
+  });
+
+  it('shows a safe fallback with rebind action when a referenced canvas is deleted', async () => {
+    const user = userEvent.setup();
+    const repo = createLocalVisualizationRepository();
+    repo.ensureSeeded(stubWorkspace.id);
+    repo.deleteCanvas(stubWorkspace.id, 'canvas_demo_chengdong');
+
+    renderApp({ signedIn: true, route: `/dashboards/${DEMO_DASHBOARD_ID}` });
+
+    const scada = await screen.findByRole('region', { name: '面板：工艺流程总览' });
+    expect(within(scada).getByText('关联画布不存在或已被删除')).toBeInTheDocument();
+
+    await user.click(within(scada).getByRole('button', { name: '重新选择画布' }));
+    expect(await screen.findByRole('dialog', { name: DIALOG_NAME })).toBeInTheDocument();
   });
 });

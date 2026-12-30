@@ -1,9 +1,4 @@
-import {
-  evaluateWidget,
-  type Canvas,
-  type TelemetryValue,
-  type Widget,
-} from '@iot-scada/shared';
+import { evaluateWidget, type Canvas, type TelemetryValue, type Widget } from '@iot-scada/shared';
 import { AlertTriangle, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTheme } from '@/components/theme-context';
@@ -70,6 +65,7 @@ export function ScadaCanvasViewer({
 }: ScadaCanvasViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+  const controlMenuRef = useRef<HTMLDetailsElement>(null);
   const controllerRef = useRef<ScadaLeaferController | null>(null);
   const { resolvedTheme } = useTheme();
   const readings = useTelemetryReadings(dataSource);
@@ -483,7 +479,10 @@ export function ScadaCanvasViewer({
             embedded ? 'right-2 top-2' : 'bottom-4 right-4',
           )}
         >
-          <details className="rounded-lg border border-line bg-surface/90 text-xs shadow-sm backdrop-blur">
+          <details
+            ref={controlMenuRef}
+            className="rounded-lg border border-line bg-surface/90 text-xs shadow-sm backdrop-blur"
+          >
             <summary className="flex cursor-pointer list-none items-center gap-1 px-2.5 py-1.5 font-medium text-ink-secondary hover:text-ink">
               <SlidersHorizontal aria-hidden="true" className="size-3" />
               <span>设备控制</span>
@@ -498,7 +497,12 @@ export function ScadaCanvasViewer({
                   key={widget.id}
                   type="button"
                   role="menuitem"
-                  onClick={() => triggerWidgetInteraction(widget)}
+                  onClick={() => {
+                    if (controlMenuRef.current) {
+                      controlMenuRef.current.open = false;
+                    }
+                    triggerWidgetInteraction(widget);
+                  }}
                   className="flex w-full items-center justify-between rounded px-2 py-1 text-left text-[11px] font-medium text-ink-secondary hover:bg-brand-soft hover:text-brand-soft-foreground"
                 >
                   <span className="truncate">{widget.name}</span>

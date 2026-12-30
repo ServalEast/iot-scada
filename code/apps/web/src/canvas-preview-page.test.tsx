@@ -79,8 +79,11 @@ describe('SCADA Runtime Preview (/canvases/:canvasId?mode=preview)', () => {
     expect(source.getReading('tag_cd_inlet_pump_run')?.value).toBe(true);
     expect(source.getReading('tag_cd_inlet_flow')?.value as number).toBeGreaterThan(0);
 
-    // Control blower frequency setpoint
-    await user.click(within(menu).getByRole('menuitem', { name: '鼓风机 B-01' }));
+    // Control blower frequency setpoint (reopen menu after previous selection auto-closed it)
+    expect(menu.closest('details')).not.toHaveAttribute('open');
+    await user.click(screen.getByText('设备控制'));
+    const reopenedMenu = await screen.findByRole('menu', { name: '可交互元件' });
+    await user.click(within(reopenedMenu).getByRole('menuitem', { name: '鼓风机 B-01' }));
     const blowerDialog = await screen.findByRole('dialog', { name: '鼓风机 B-01 · 写点控制' });
     const freqInput = within(blowerDialog).getByLabelText(/鼓风机频率/);
     await user.clear(freqInput);

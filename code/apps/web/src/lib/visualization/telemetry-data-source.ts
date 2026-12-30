@@ -310,7 +310,8 @@ export function createSimulationTelemetryDataSource(
           next.tag_cd_inlet_flow = { value: 0, quality: 'good', ts };
           next.tag_cd_inlet_pump_status = { value: '停机', quality: 'good', ts };
         } else if (value === true) {
-          const baseFlow = SCENARIO_VALUES[scenario].tag_cd_inlet_flow ?? NORMAL_VALUES.tag_cd_inlet_flow ?? 126.4;
+          const baseFlow =
+            SCENARIO_VALUES[scenario].tag_cd_inlet_flow ?? NORMAL_VALUES.tag_cd_inlet_flow ?? 126.4;
           const restoredFlow = typeof baseFlow === 'number' && baseFlow > 0 ? baseFlow : 126.4;
           next.tag_cd_inlet_flow = { value: restoredFlow, quality: 'good', ts };
           next.tag_cd_inlet_pump_status = { value: '运行', quality: 'good', ts };
@@ -321,7 +322,8 @@ export function createSimulationTelemetryDataSource(
           next.tag_cd_do_level = { value: 1.2, quality: 'good', ts };
         } else if (value === true) {
           const currentFreq = next.tag_cd_blower_freq?.value;
-          const restoredFreq = typeof currentFreq === 'number' && currentFreq > 0 ? currentFreq : 35;
+          const restoredFreq =
+            typeof currentFreq === 'number' && currentFreq > 0 ? currentFreq : 35;
           next.tag_cd_blower_freq = { value: restoredFreq, quality: 'good', ts };
           next.tag_cd_do_level = {
             value: roundTo(clamp(1.2 + (restoredFreq / 50) * 4.8, 0, 10)),

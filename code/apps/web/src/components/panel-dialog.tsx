@@ -320,19 +320,25 @@ export function PanelDialog({
                   </span>
                 );
               })}
-              <select
-                aria-label="添加点位"
-                value=""
-                onChange={(event) => addTag(event.target.value)}
-                className="h-7 rounded-md border border-line bg-surface px-2 text-xs text-ink-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value="">添加其他点位...</option>
-                {availableTags.map((tag) => (
-                  <option key={tag.id} value={tag.id}>
-                    {tag.name}（{tag.deviceName}）
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  aria-label="添加点位"
+                  value=""
+                  onChange={(event) => addTag(event.target.value)}
+                  className="h-7 appearance-none rounded-md border border-line bg-surface pl-2 pr-7 text-xs text-ink-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="">添加其他点位...</option>
+                  {availableTags.map((tag) => (
+                    <option key={tag.id} value={tag.id}>
+                      {tag.name}（{tag.deviceName}）
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted"
+                />
+              </div>
             </div>
           </div>
         ) : (

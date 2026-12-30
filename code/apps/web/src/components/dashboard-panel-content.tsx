@@ -1,4 +1,5 @@
 import type {
+  Canvas,
   ChartPanel,
   GaugePanel,
   Panel,
@@ -8,10 +9,13 @@ import type {
   TelemetryValue,
 } from '@iot-scada/shared';
 import type { EChartsOption } from 'echarts';
-import { Layers } from 'lucide-react';
+import { Layers, Maximize2 } from 'lucide-react';
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { EchartsView } from '@/components/echarts-view';
+import { ScadaCanvasViewer } from '@/components/scada/scada-canvas-viewer';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useTheme } from '@/components/theme-context';
 import { formatRelativeTime } from '@/lib/format';
 import { readChartPalette, type ChartPalette } from '@/lib/theme-tokens';
@@ -71,10 +75,11 @@ const TONE_CLASSES: Record<StatStatus['tone'], string> = {
 interface PanelHeaderMetaProps {
   panel: Panel;
   readings: TelemetryReadings;
+  canvasExists?: boolean;
 }
 
 /** Badge shown on the right side of a Panel header in view mode. */
-export function PanelHeaderMeta({ panel, readings }: PanelHeaderMetaProps) {
+export function PanelHeaderMeta({ panel, readings, canvasExists = true }: PanelHeaderMetaProps) {
   if (panel.type === 'stat') {
     const value = readings[panel.tagId]?.value ?? null;
     const status = statStatus(panel, value);
@@ -91,9 +96,20 @@ export function PanelHeaderMeta({ panel, readings }: PanelHeaderMetaProps) {
   }
   if (panel.type === 'scada') {
     return (
-      <Badge variant="default" className="h-[22px] px-2 text-[11px]">
-        可点击控制
-      </Badge>
+      <div className="flex items-center gap-1.5">
+        <Badge variant="default" className="h-[22px] px-2 text-[11px]">
+          可点击控制
+        </Badge>
+        {canvasExists ? (
+          <Link
+            to={`/canvases/${panel.canvasId}?mode=preview`}
+            className="inline-flex h-[22px] items-center gap-1 rounded-md border border-line bg-surface px-2 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Maximize2 aria-hidden="true" className="size-3" />
+            全屏查看
+          </Link>
+        ) : null}
+      </div>
     );
   }
   return null;
@@ -167,7 +183,7 @@ function buildChartOption(
 
   return {
     animation: false,
-    grid: { left: 44, right: 14, top: 14, bottom: 30 },
+    grid: { left: 44, right: 14, top: 14, bottom: 48 },
     tooltip: { trigger: 'axis' },
     legend: {
       bottom: 0,
@@ -178,7 +194,8 @@ function buildChartOption(
     },
     xAxis: {
       type: 'time',
-      axisLabel: { color: palette.muted, fontSize: 10 },
+      splitNumber: 4,
+      axisLabel: { color: palette.muted, fontSize: 10, hideOverlap: true },
       axisLine: { lineStyle: { color: palette.grid } },
       splitLine: { show: false },
     },
@@ -195,16 +212,23 @@ function ChartBody({
   panel,
   dataSource,
   range,
+  readings,
 }: {
   panel: ChartPanel;
   dataSource: TelemetryDataSource;
   range: TelemetryRange;
+  readings: TelemetryReadings;
 }) {
   const palette = useChartPalette();
-  const option = useMemo(
-    () => buildChartOption(panel, dataSource, range, palette),
-    [panel, dataSource, range, palette],
-  );
+  const seriesKey = panel.series
+    .map((entry) => String(readings[entry.tagId]?.value ?? ''))
+    .join('|');
+  const scenario = dataSource.getScenario();
+  const option = useMemo(() => {
+    void seriesKey;
+    void scenario;
+    return buildChartOption(panel, dataSource, range, palette);
+  }, [panel, dataSource, range, palette, seriesKey, scenario]);
   return <EchartsView option={option} className="h-full min-h-[120px] w-full" />;
 }
 
@@ -325,16 +349,47 @@ function TableBody({ panel, readings }: { panel: TablePanel; readings: Telemetry
   );
 }
 
-function ScadaBody({ canvasName }: { canvasName: string | null }) {
+function ScadaBody({
+  canvas,
+  dataSource,
+  canManage,
+  onNavigateTarget,
+  onRebindCanvas,
+}: {
+  canvas: Canvas | null;
+  dataSource: TelemetryDataSource;
+  canManage?: boolean;
+  onNavigateTarget?: (targetType: 'canvas' | 'dashboard', targetId: string) => void;
+  onRebindCanvas?: () => void;
+}) {
+  if (!canvas) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-subtle/40 p-4 text-center">
+        <Layers aria-hidden="true" className="size-6 text-ink-muted" />
+        <p className="text-sm font-medium text-ink">关联画布不存在或已被删除</p>
+        <p className="text-xs text-ink-secondary">该面板引用的 SCADA 画布已失效，请重新选择。</p>
+        {canManage && onRebindCanvas ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-1 h-8 text-xs"
+            onClick={onRebindCanvas}
+          >
+            重新选择画布
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line bg-subtle/40 p-4 text-center">
-      <Layers aria-hidden="true" className="size-6 text-ink-muted" />
-      <p className="text-sm font-medium text-ink">内嵌 SCADA 画布</p>
-      <p className="text-xs text-ink-secondary">
-        {canvasName ? `已关联画布：${canvasName}` : '关联画布不存在或已被删除'}
-      </p>
-      <p className="text-[11px] text-ink-muted">实时画布预览将在内嵌联动票（#37）接入</p>
-    </div>
+    <ScadaCanvasViewer
+      canvas={canvas}
+      dataSource={dataSource}
+      embedded
+      showAlarmBanner
+      onNavigateTarget={onNavigateTarget}
+    />
   );
 }
 
@@ -343,20 +398,40 @@ interface PanelBodyProps {
   readings: TelemetryReadings;
   dataSource: TelemetryDataSource;
   range: TelemetryRange;
-  canvasName: string | null;
+  canvas: Canvas | null;
+  canManage?: boolean;
+  onNavigateTarget?: (targetType: 'canvas' | 'dashboard', targetId: string) => void;
+  onRebindCanvas?: () => void;
 }
 
-export function PanelBody({ panel, readings, dataSource, range, canvasName }: PanelBodyProps) {
+export function PanelBody({
+  panel,
+  readings,
+  dataSource,
+  range,
+  canvas,
+  canManage,
+  onNavigateTarget,
+  onRebindCanvas,
+}: PanelBodyProps) {
   switch (panel.type) {
     case 'stat':
       return <StatBody panel={panel} readings={readings} />;
     case 'chart':
-      return <ChartBody panel={panel} dataSource={dataSource} range={range} />;
+      return <ChartBody panel={panel} dataSource={dataSource} range={range} readings={readings} />;
     case 'gauge':
       return <GaugeBody panel={panel} readings={readings} />;
     case 'table':
       return <TableBody panel={panel} readings={readings} />;
     case 'scada':
-      return <ScadaBody canvasName={canvasName} />;
+      return (
+        <ScadaBody
+          canvas={canvas}
+          dataSource={dataSource}
+          canManage={canManage}
+          onNavigateTarget={onNavigateTarget}
+          onRebindCanvas={onRebindCanvas}
+        />
+      );
   }
 }

@@ -24,7 +24,9 @@ describe('widget-catalog', () => {
   it('instantiates valid default widgets snapped to the 8px grid for every built-in kind', () => {
     const kinds = [
       ...PRIMITIVE_PALETTE.map((entry) => entry.defaultKind),
-      ...INDUSTRIAL_PALETTE.filter((entry) => entry.id !== 'pipe').map((entry) => entry.defaultKind),
+      ...INDUSTRIAL_PALETTE.filter((entry) => entry.id !== 'pipe').map(
+        (entry) => entry.defaultKind,
+      ),
       ...PIPE_FITTING_SUBKINDS.map((entry) => entry.kind),
     ];
 

@@ -36,21 +36,19 @@ function commit(
   };
 }
 
-export function selectWidgets(state: EditorHistoryState, ids: readonly string[]): EditorHistoryState {
+export function selectWidgets(
+  state: EditorHistoryState,
+  ids: readonly string[],
+): EditorHistoryState {
   const validIds = new Set(state.present.widgets.map((widget) => widget.id));
   const selectedIds = [...new Set(ids)].filter((id) => validIds.has(id));
   return { ...state, selectedIds };
 }
 
-export function addWidgetToHistory(
-  state: EditorHistoryState,
-  widget: Widget,
-): EditorHistoryState {
-  return commit(
-    state,
-    { ...state.present, widgets: [...state.present.widgets, widget] },
-    [widget.id],
-  );
+export function addWidgetToHistory(state: EditorHistoryState, widget: Widget): EditorHistoryState {
+  return commit(state, { ...state.present, widgets: [...state.present.widgets, widget] }, [
+    widget.id,
+  ]);
 }
 
 export function updateWidgetsInHistory(
@@ -179,7 +177,12 @@ export function alignSelectedWidgets(
 
 export function updateCanvasMetaInHistory(
   state: EditorHistoryState,
-  meta: Partial<{ name: string; description: string | null; artboard: Artboard; background: string | null }>,
+  meta: Partial<{
+    name: string;
+    description: string | null;
+    artboard: Artboard;
+    background: string | null;
+  }>,
 ): EditorHistoryState {
   return commit(state, {
     ...state.present,

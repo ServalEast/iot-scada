@@ -58,8 +58,14 @@ describe('SCADA Canvas Editor (/canvases/:canvasId)', () => {
     const nameInput = within(inspector).getByLabelText('元件名称');
     await user.clear(nameInput);
     await user.type(nameInput, '备用提升泵 P-02');
-    await user.selectOptions(within(inspector).getByLabelText('运行状态 Tag'), 'tag_cd_inlet_pump_run');
-    await user.selectOptions(within(inspector).getByLabelText('频率/转速 Tag'), 'tag_cd_blower_freq');
+    await user.selectOptions(
+      within(inspector).getByLabelText('运行状态 Tag'),
+      'tag_cd_inlet_pump_run',
+    );
+    await user.selectOptions(
+      within(inspector).getByLabelText('频率/转速 Tag'),
+      'tag_cd_blower_freq',
+    );
 
     // Switch to interaction tab and enable alarm rule
     await user.click(within(inspector).getByRole('tab', { name: '动效与交互' }));

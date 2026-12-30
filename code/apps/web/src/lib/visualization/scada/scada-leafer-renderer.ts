@@ -5,7 +5,16 @@ import {
   type Widget,
   type WidgetFrame,
 } from '@iot-scada/shared';
-import type { Box, Ellipse, Group, Line, Path, PointerEvent as LeaferPointerEvent, Rect, Text } from 'leafer-ui';
+import type {
+  Box,
+  Ellipse,
+  Group,
+  Line,
+  Path,
+  PointerEvent as LeaferPointerEvent,
+  Rect,
+  Text,
+} from 'leafer-ui';
 import type { TelemetryReadings } from '../telemetry-data-source';
 import {
   DEFAULT_GRID_SIZE,
@@ -106,10 +115,7 @@ function readThemeColors(): ThemeColors {
 
 function isPipeKind(kind: string): kind is PipeKind {
   return (
-    kind === 'pipe_straight' ||
-    kind === 'pipe_elbow' ||
-    kind === 'pipe_tee' ||
-    kind === 'pipe_poly'
+    kind === 'pipe_straight' || kind === 'pipe_elbow' || kind === 'pipe_tee' || kind === 'pipe_poly'
   );
 }
 
@@ -132,7 +138,9 @@ function isDynamicWidget(widget: Widget): boolean {
   return widget.common.interaction.action.type !== 'none';
 }
 
-function toTagValues(readings: TelemetryReadings): Record<string, string | number | boolean | null> {
+function toTagValues(
+  readings: TelemetryReadings,
+): Record<string, string | number | boolean | null> {
   const values: Record<string, string | number | boolean | null> = {};
   for (const [id, reading] of Object.entries(readings)) {
     values[id] = reading.value;
@@ -919,7 +927,7 @@ function buildWidgetVisual(
     );
     const title = new Text({
       x: -hw - 16,
-      y: -hh - 24,
+      y: -hh - 34,
       width: width + 32,
       textAlign: 'center',
       text: widget.name,
@@ -963,7 +971,7 @@ function buildWidgetVisual(
   });
   const alarmBadge = new Group({
     x: hw - 52,
-    y: -hh - 26,
+    y: -hh - 14,
     visible: false,
     hittable: false,
   });
@@ -1004,7 +1012,17 @@ export async function createScadaLeaferController(
   options: ScadaRendererOptions,
 ): Promise<ScadaLeaferController> {
   const rt = await loadLeaferRuntime();
-  const { App, Group, Line, PointerEvent: LeaferPointerEvent, Rect, EditorEvent, EditorMoveEvent, EditorRotateEvent, EditorScaleEvent } = rt;
+  const {
+    App,
+    Group,
+    Line,
+    PointerEvent: LeaferPointerEvent,
+    Rect,
+    EditorEvent,
+    EditorMoveEvent,
+    EditorRotateEvent,
+    EditorScaleEvent,
+  } = rt;
   let theme = readThemeColors();
   let editable = options.editable;
   let gridSnap = options.gridSnap;
@@ -1015,6 +1033,7 @@ export async function createScadaLeaferController(
   let suppressSelectEvent = false;
   let lastLodLow: boolean | null = null;
   let lastZoomBroadcast = -1;
+  let pendingGeometryUpdates: ReadonlyMap<string, WidgetFrame> | null = null;
 
   const app = new App({
     view: host,
@@ -1110,9 +1129,7 @@ export async function createScadaLeaferController(
     }
   };
 
-  const readGeometryUpdates = (
-    commitGuides: boolean,
-  ): ReadonlyMap<string, WidgetFrame> => {
+  const readGeometryUpdates = (commitGuides: boolean): ReadonlyMap<string, WidgetFrame> => {
     const list = app.editor?.list ?? [];
     const updates = new Map<string, WidgetFrame>();
     if (!currentCanvas || list.length === 0) {
@@ -1143,11 +1160,7 @@ export async function createScadaLeaferController(
       }
 
       if (list.length === 1 && commitGuides) {
-        const align = computeAlignmentGuides(
-          { x: left, y: top, width, height },
-          neighborFrames,
-          6,
-        );
+        const align = computeAlignmentGuides({ x: left, y: top, width, height }, neighborFrames, 6);
         left = Math.round(align.x);
         top = Math.round(align.y);
         lastGuides = align.guides;
@@ -1186,12 +1199,26 @@ export async function createScadaLeaferController(
     }
     const updates = readGeometryUpdates(true);
     if (updates.size > 0) {
-      options.callbacks?.onGeometryChange?.(updates);
+      // Snap the live Leafer nodes in-place without triggering a React rebuild mid-drag.
+      for (const item of app.editor.list ?? []) {
+        const id = String(item.id ?? '');
+        const nextFrame = updates.get(id);
+        if (nextFrame) {
+          item.x = nextFrame.x + nextFrame.width / 2;
+          item.y = nextFrame.y + nextFrame.height / 2;
+        }
+      }
+      pendingGeometryUpdates = updates;
     }
   });
 
   app.on(LeaferPointerEvent.UP, () => {
     clearGuides();
+    if (pendingGeometryUpdates && pendingGeometryUpdates.size > 0) {
+      const committed = pendingGeometryUpdates;
+      pendingGeometryUpdates = null;
+      options.callbacks?.onGeometryChange?.(committed);
+    }
   });
 
   app.editor.on(EditorScaleEvent.SCALE, () => {
@@ -1200,7 +1227,7 @@ export async function createScadaLeaferController(
     }
     const updates = readGeometryUpdates(false);
     if (updates.size > 0) {
-      options.callbacks?.onGeometryChange?.(updates);
+      pendingGeometryUpdates = updates;
     }
   });
 
@@ -1210,7 +1237,7 @@ export async function createScadaLeaferController(
     }
     const updates = readGeometryUpdates(false);
     if (updates.size > 0) {
-      options.callbacks?.onGeometryChange?.(updates);
+      pendingGeometryUpdates = updates;
     }
   });
 
@@ -1278,8 +1305,7 @@ export async function createScadaLeaferController(
 
       if (runVal !== null && runVal !== undefined) {
         spinActive = isRunning;
-        spinSpeed =
-          typeof freqVal === 'number' ? Math.max(0.2, freqVal / 25) : isRunning ? 1.4 : 0;
+        spinSpeed = typeof freqVal === 'number' ? Math.max(0.2, freqVal / 25) : isRunning ? 1.4 : 0;
       }
 
       if (refs.primaryShape) refs.primaryShape.stroke = color;
@@ -1319,7 +1345,8 @@ export async function createScadaLeaferController(
       }
 
       if (refs.primaryShape) refs.primaryShape.stroke = color;
-      if (refs.ledDot) refs.ledDot.fill = evaluated.alarm ? theme.alarm : isRunning ? theme.success : theme.muted;
+      if (refs.ledDot)
+        refs.ledDot.fill = evaluated.alarm ? theme.alarm : isRunning ? theme.success : theme.muted;
       if (refs.valueText) {
         refs.valueText.text =
           typeof freqVal === 'number'
@@ -1355,7 +1382,9 @@ export async function createScadaLeaferController(
       const max = tagMeta?.max ?? 10;
       const numVal = typeof levelVal === 'number' ? levelVal : null;
       const ratio =
-        numVal !== null ? Math.max(0.06, Math.min(1, (numVal - min) / Math.max(0.1, max - min))) : 0.45;
+        numVal !== null
+          ? Math.max(0.06, Math.min(1, (numVal - min) / Math.max(0.1, max - min)))
+          : 0.45;
 
       const { width, height } = widget.frame;
       const innerH = Math.max(16, height - 10);
@@ -1372,6 +1401,7 @@ export async function createScadaLeaferController(
       }
       if (refs.liquidPctText) {
         refs.liquidPctText.text = `${Math.round(ratio * 100)}%`;
+        refs.liquidPctText.fill = ratio >= 0.55 || theme.isDark ? '#ffffff' : theme.text;
       }
       if (refs.valueText) {
         refs.valueText.text =
@@ -1380,7 +1410,9 @@ export async function createScadaLeaferController(
             : '未绑定数据';
       }
       if (refs.primaryShape) {
-        refs.primaryShape.stroke = evaluated.alarm ? theme.alarm : (widget.appearance.stroke ?? theme.border);
+        refs.primaryShape.stroke = evaluated.alarm
+          ? theme.alarm
+          : (widget.appearance.stroke ?? theme.border);
       }
     } else if (widget.kind === 'gauge' && widget.category === 'industrial') {
       const raw = evaluated.semantic.value;
@@ -1398,18 +1430,27 @@ export async function createScadaLeaferController(
       if (refs.valueText) {
         const unit = widget.unit ?? '';
         refs.valueText.fill = evaluated.alarm ? theme.alarm : theme.text;
-        refs.valueText.text = numVal !== null ? `${formatNumber(numVal)}${unit ? ` ${unit}` : ''}` : '—';
+        refs.valueText.text =
+          numVal !== null ? `${formatNumber(numVal)}${unit ? ` ${unit}` : ''}` : '—';
       }
     } else if (isPipeKind(widget.kind) && widget.category === 'industrial') {
       const rawFlow = evaluated.semantic.flow;
       const isFlowing =
-        typeof rawFlow === 'number' ? rawFlow !== 0 : typeof rawFlow === 'boolean' ? rawFlow : flowActive;
+        typeof rawFlow === 'number'
+          ? rawFlow !== 0
+          : typeof rawFlow === 'boolean'
+            ? rawFlow
+            : flowActive;
       flowActive = isFlowing && (rawFlow === null ? flowActive : true);
       if (typeof rawFlow === 'number') {
         flowSpeed = Math.max(0.25, Math.min(2.6, Math.abs(rawFlow) / 90));
         flowReverse = rawFlow < 0;
       }
-      const fluidColor = evaluated.alarm ? theme.alarm : flowActive ? (widget.appearance.fill ?? theme.brand) : theme.muted;
+      const fluidColor = evaluated.alarm
+        ? theme.alarm
+        : flowActive
+          ? (widget.appearance.fill ?? theme.brand)
+          : theme.muted;
       if (refs.pipeWavePaths) {
         for (const wave of refs.pipeWavePaths) {
           wave.stroke = fluidColor;
@@ -1455,7 +1496,13 @@ export async function createScadaLeaferController(
           const val = widget.valueTagId ? values[widget.valueTagId] : null;
           refs.valueText.text =
             evaluated.appearance.text ??
-            (typeof val === 'string' ? val : typeof val === 'boolean' ? (val ? '运行' : '停机') : widget.name);
+            (typeof val === 'string'
+              ? val
+              : typeof val === 'boolean'
+                ? val
+                  ? '运行'
+                  : '停机'
+                : widget.name);
         }
       } else if (widget.kind === 'text' && refs.valueText) {
         const tagMeta = widget.valueTagId ? DEMO_TAG_MAP.get(widget.valueTagId) : undefined;
@@ -1467,7 +1514,12 @@ export async function createScadaLeaferController(
         } else {
           refs.valueText.text = evaluated.appearance.text ?? widget.name;
         }
-        refs.valueText.fill = evaluated.alarm ? theme.alarm : evaluated.appearance.textColor;
+        const defaultDarkText =
+          evaluated.appearance.textColor.toLowerCase() === '#0f172a' ||
+          evaluated.appearance.textColor.toLowerCase() === '#000000';
+        const resolvedTextColor =
+          theme.isDark && defaultDarkText ? theme.text : evaluated.appearance.textColor;
+        refs.valueText.fill = evaluated.alarm ? theme.alarm : resolvedTextColor;
       }
     }
 

@@ -305,14 +305,14 @@ export function buildDemoDashboard(now: Date = new Date()): Dashboard {
         id: 'panel_demo_scada',
         type: 'scada',
         title: '工艺流程总览',
-        layout: { x: 0, y: 4, w: 8, h: 12, minW: 4, minH: 6 },
+        layout: { x: 0, y: 4, w: 8, h: 10, minW: 4, minH: 6 },
         canvasId: DEMO_CANVAS_ID,
       },
       {
         id: 'panel_demo_chart_effluent',
         type: 'chart',
         title: '出水水质趋势',
-        layout: { x: 8, y: 4, w: 4, h: 6 },
+        layout: { x: 8, y: 4, w: 4, h: 10 },
         chartType: 'line',
         series: [
           { tagId: 'tag_cd_cod_mg_l', label: '出水 COD' },
@@ -324,7 +324,7 @@ export function buildDemoDashboard(now: Date = new Date()): Dashboard {
         id: 'panel_demo_table_tags',
         type: 'table',
         title: '关键点位状态',
-        layout: { x: 8, y: 10, w: 4, h: 6 },
+        layout: { x: 0, y: 14, w: 12, h: 6 },
         tagIds: [
           'tag_cd_inlet_flow',
           'tag_cd_sump_level',
