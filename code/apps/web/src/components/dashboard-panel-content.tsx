@@ -134,7 +134,7 @@ function StatBody({ panel, readings }: { panel: StatPanel; readings: TelemetryRe
       <div className="flex items-baseline gap-2">
         <span
           className={cn(
-            'text-[34px] font-bold leading-none tabular-nums',
+            'text-[28px] font-bold leading-none tabular-nums',
             status.tone === 'danger' ? 'text-danger' : 'text-brand-soft-foreground',
           )}
         >
@@ -247,11 +247,11 @@ function buildGaugeOption(
         type: 'gauge',
         startAngle: 90,
         endAngle: -270,
-        radius: '92%',
+        radius: '90%',
         min: panel.min,
         max: panel.max,
-        progress: { show: true, width: 10, roundCap: true, itemStyle: { color } },
-        axisLine: { roundCap: true, lineStyle: { width: 10, color: [[1, palette.grid]] } },
+        progress: { show: true, width: 8, roundCap: true, itemStyle: { color } },
+        axisLine: { roundCap: true, lineStyle: { width: 8, color: [[1, palette.grid]] } },
         axisTick: { show: false },
         splitLine: { show: false },
         axisLabel: { show: false },
@@ -261,7 +261,7 @@ function buildGaugeOption(
         detail: {
           valueAnimation: false,
           offsetCenter: [0, 0],
-          fontSize: 20,
+          fontSize: 15,
           fontWeight: 700,
           color: palette.ink,
           formatter: (raw: number) => `${raw.toFixed(1)}${panel.unit ?? ''}`,
@@ -277,7 +277,7 @@ function GaugeBody({ panel, readings }: { panel: GaugePanel; readings: Telemetry
   const raw = readings[panel.tagId]?.value;
   const value = typeof raw === 'number' ? raw : null;
   const option = useMemo(() => buildGaugeOption(panel, value, palette), [panel, value, palette]);
-  return <EchartsView option={option} className="h-full min-h-[120px] w-full" />;
+  return <EchartsView option={option} className="h-full min-h-[64px] w-full" />;
 }
 
 function tagRowStatus(value: TelemetryValue | null): StatStatus {

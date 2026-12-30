@@ -9,13 +9,20 @@ import {
   type Dashboard,
 } from '@iot-scada/shared';
 import { z } from 'zod';
-import { buildDemoCanvas, buildDemoDashboard } from './demo-seeds';
+import {
+  DEMO_CANVAS_ID,
+  DEMO_DASHBOARD_ID,
+  DEMO_SEED_VERSION,
+  buildDemoCanvas,
+  buildDemoDashboard,
+} from './demo-seeds';
 
 const STORAGE_KEY_PREFIX = 'iot-scada:visualizations:v1:';
 
 const storedStateSchema = z.object({
   version: z.literal(1),
   seeded: z.boolean(),
+  seedVersion: z.number().int().optional(),
   canvases: z.array(canvasSchema),
   dashboards: z.array(dashboardSchema),
 });
@@ -85,6 +92,7 @@ export function createLocalVisualizationRepository(
     return {
       version: 1,
       seeded: true,
+      seedVersion: DEMO_SEED_VERSION,
       canvases: [buildDemoCanvas(nowDate)],
       dashboards: [buildDemoDashboard(nowDate)],
     };
@@ -110,6 +118,27 @@ export function createLocalVisualizationRepository(
   function loadState(workspaceId: string): StoredState {
     const existing = readState(workspaceId);
     if (existing) {
+      if ((existing.seedVersion ?? 1) < DEMO_SEED_VERSION) {
+        const nowDate = new Date(now());
+        const nextCanvases = existing.canvases.map((canvas) =>
+          canvas.id === DEMO_CANVAS_ID && canvas.createdAt === canvas.updatedAt
+            ? buildDemoCanvas(nowDate)
+            : canvas,
+        );
+        const nextDashboards = existing.dashboards.map((dashboard) =>
+          dashboard.id === DEMO_DASHBOARD_ID && dashboard.createdAt === dashboard.updatedAt
+            ? buildDemoDashboard(nowDate)
+            : dashboard,
+        );
+        const migrated: StoredState = {
+          ...existing,
+          seedVersion: DEMO_SEED_VERSION,
+          canvases: nextCanvases,
+          dashboards: nextDashboards,
+        };
+        writeState(workspaceId, migrated);
+        return migrated;
+      }
       return existing;
     }
     const seeded = buildSeedState();

@@ -135,6 +135,7 @@ export interface ScadaRendererCallbacks {
 export interface ScadaRendererOptions {
   editable: boolean;
   gridSnap: boolean;
+  embedded?: boolean;
   animateInEdit?: boolean;
   callbacks?: ScadaRendererCallbacks;
 }
@@ -947,6 +948,7 @@ export async function createScadaLeaferController(
   } = rt;
   let theme = readScadaPalette();
   let editable = options.editable;
+  const embedded = options.embedded ?? false;
   let gridSnap = options.gridSnap;
   let animateInEdit = options.animateInEdit ?? true;
   let currentCanvas: Canvas | null = null;
@@ -959,7 +961,7 @@ export async function createScadaLeaferController(
 
   const app = new App({
     view: host,
-    fill: theme.stageBg,
+    fill: embedded ? theme.artboardBg : theme.stageBg,
     tree: { type: 'viewport' },
     sky: {},
     editor: {
@@ -987,6 +989,10 @@ export async function createScadaLeaferController(
 
   const renderArtboard = (canvas: Canvas) => {
     artboardLayer.clear();
+    if (embedded) {
+      // Embedded Dashboard panels sit directly on the panel surface with no inner frame.
+      return;
+    }
     const { width, height } = canvas.artboard;
     artboardLayer.add(
       new Rect({
@@ -1481,15 +1487,45 @@ export async function createScadaLeaferController(
     if (!currentCanvas) {
       return 1;
     }
-    const { width: aw, height: ah } = currentCanvas.artboard;
     const hostW = host.clientWidth || 960;
     const hostH = host.clientHeight || 540;
-    const scaleX = Math.max(0.1, hostW - padding * 2) / aw;
-    const scaleY = Math.max(0.1, hostH - padding * 2) / ah;
+
+    let minX = 0;
+    let minY = 0;
+    let boxW = currentCanvas.artboard.width;
+    let boxH = currentCanvas.artboard.height;
+
+    if (!editable && currentCanvas.widgets.length > 0) {
+      // Fit tightly around the actual process widgets in preview/embedded mode
+      // (ignoring full-width decorative header banners so equipment fills the frame).
+      const contentWidgets = currentCanvas.widgets.filter(
+        (widget) =>
+          !(
+            widget.category === 'primitive' &&
+            (widget.kind === 'rect' || widget.kind === 'text') &&
+            widget.frame.y < 120 &&
+            (widget.frame.width >= currentCanvas!.artboard.width * 0.8 ||
+              widget.id.includes('title'))
+          ),
+      );
+      const targets = contentWidgets.length > 0 ? contentWidgets : currentCanvas.widgets;
+      const topPad = 48;
+      const sidePad = 36;
+      const bottomPad = 44;
+      minX = Math.min(...targets.map((w) => w.frame.x)) - sidePad;
+      minY = Math.min(...targets.map((w) => w.frame.y)) - topPad;
+      const maxX = Math.max(...targets.map((w) => w.frame.x + w.frame.width)) + sidePad;
+      const maxY = Math.max(...targets.map((w) => w.frame.y + w.frame.height)) + bottomPad;
+      boxW = Math.max(200, maxX - minX);
+      boxH = Math.max(150, maxY - minY);
+    }
+
+    const scaleX = Math.max(0.1, hostW - padding * 2) / boxW;
+    const scaleY = Math.max(0.1, hostH - padding * 2) / boxH;
     const nextScale = Math.max(0.1, Math.min(2, Math.min(scaleX, scaleY)));
     app.tree.scale = nextScale;
-    app.tree.x = (hostW - aw * nextScale) / 2;
-    app.tree.y = (hostH - ah * nextScale) / 2;
+    app.tree.x = (hostW - boxW * nextScale) / 2 - minX * nextScale;
+    app.tree.y = (hostH - boxH * nextScale) / 2 - minY * nextScale;
     if (Math.abs(nextScale - lastZoomBroadcast) > 0.005) {
       lastZoomBroadcast = nextScale;
       options.callbacks?.onZoomChange?.(nextScale);
@@ -1499,7 +1535,7 @@ export async function createScadaLeaferController(
 
   const syncCanvas = (canvas: Canvas, selectedIds?: readonly string[]) => {
     currentCanvas = canvas;
-    app.fill = theme.stageBg;
+    app.fill = embedded ? (canvas.background ?? theme.artboardBg) : theme.stageBg;
     renderArtboard(canvas);
 
     staticLayer.clear();
@@ -1573,7 +1609,8 @@ export async function createScadaLeaferController(
     const viewMaxX = ((host.clientWidth || 1200) - tx) / scale + VIEWPORT_CULL_MARGIN;
     const viewMaxY = ((host.clientHeight || 800) - ty) / scale + VIEWPORT_CULL_MARGIN;
 
-    const lodLow = scale < LOD_SCALE_THRESHOLD;
+    const widgetCount = currentCanvas?.widgets.length ?? 0;
+    const lodLow = scale < 0.25 || (widgetCount >= 60 && scale < LOD_SCALE_THRESHOLD);
     if (lodLow !== lastLodLow) {
       lastLodLow = lodLow;
       options.callbacks?.onLodChange?.(lodLow);
@@ -1699,7 +1736,7 @@ export async function createScadaLeaferController(
 
     refreshTheme() {
       theme = readScadaPalette();
-      app.fill = theme.stageBg;
+      app.fill = embedded ? (currentCanvas?.background ?? theme.artboardBg) : theme.stageBg;
       app.editor.stroke = theme.brand;
       if (currentCanvas) {
         syncCanvas(currentCanvas);

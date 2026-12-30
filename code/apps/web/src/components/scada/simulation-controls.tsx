@@ -24,7 +24,7 @@ export function SimulationControls({
 
   return (
     <>
-      <div className="relative">
+      <div className="relative inline-flex items-center">
         <span
           aria-hidden="true"
           className={cn(
@@ -37,7 +37,7 @@ export function SimulationControls({
           value={scenario}
           onChange={(event) => onScenarioChange(event.target.value as PlantScenarioId)}
           className={cn(
-            'h-8 appearance-none rounded-md border bg-surface pl-6 pr-7 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'h-8 appearance-none rounded-md border bg-surface py-0 pl-6 pr-7 text-xs font-medium leading-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             isAlarmScenario
               ? 'border-danger/60 bg-danger-soft text-danger-soft-foreground'
               : 'border-line text-ink',

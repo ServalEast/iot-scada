@@ -34,8 +34,8 @@ const DEFAULT_WIDTH: Record<PanelType, number> = {
 const DEFAULT_HEIGHT: Record<PanelType, number> = {
   scada: 12,
   chart: 6,
-  stat: 4,
-  gauge: 4,
+  stat: 3,
+  gauge: 3,
   table: 6,
 };
 

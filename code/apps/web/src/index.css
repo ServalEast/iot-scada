@@ -172,6 +172,10 @@
     -moz-appearance: none;
     appearance: none;
     background-image: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: normal;
   }
 
   select.appearance-none::picker-icon {

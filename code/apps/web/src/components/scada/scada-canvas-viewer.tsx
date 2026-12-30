@@ -143,6 +143,7 @@ export function ScadaCanvasViewer({
 
     void createScadaLeaferController(host, {
       editable: false,
+      embedded,
       gridSnap: false,
       callbacks: {
         onWidgetHover: (event) => {
@@ -285,8 +286,8 @@ export function ScadaCanvasViewer({
     <div
       ref={containerRef}
       className={cn(
-        'relative flex h-full w-full flex-col overflow-hidden bg-canvas',
-        embedded && 'rounded-md border border-line/60',
+        'relative flex h-full w-full flex-col overflow-hidden bg-surface',
+        !embedded && 'bg-canvas',
         className,
       )}
     >

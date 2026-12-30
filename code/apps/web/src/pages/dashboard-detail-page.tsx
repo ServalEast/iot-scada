@@ -291,7 +291,7 @@ export function DashboardDetailPage() {
           <ReactGridLayout
             width={gridWidth}
             layout={layout}
-            gridConfig={{ cols: 12, rowHeight: 34, margin: [12, 12], containerPadding: [0, 0] }}
+            gridConfig={{ cols: 12, rowHeight: 28, margin: [12, 12], containerPadding: [0, 0] }}
             dragConfig={{
               enabled: editable,
               handle: '.panel-drag-handle',
@@ -343,7 +343,7 @@ export function DashboardDetailPage() {
                     </div>
                   </header>
 
-                  <div className="min-h-0 flex-1 p-2.5">
+                  <div className={cn('min-h-0 flex-1', panel.type === 'scada' ? 'p-0' : 'p-2.5')}>
                     <PanelBody
                       panel={panel}
                       readings={readings}

@@ -143,7 +143,7 @@ function ConditionEditor({ condition, onChange }: ConditionEditorProps) {
   };
 
   return (
-    <div className="grid grid-cols-[1fr_56px_72px] gap-1.5">
+    <div className="space-y-1.5">
       <SelectField
         aria-label="条件点位"
         value={predicate.tagId}
@@ -162,37 +162,39 @@ function ConditionEditor({ condition, onChange }: ConditionEditorProps) {
           </option>
         ))}
       </SelectField>
-      <SelectField
-        aria-label="比较运算符"
-        value={predicate.operator}
-        onChange={(op) => patchPredicate({ operator: op as ComparisonOperator })}
-      >
-        {comparisonOperators.map((op) => (
-          <option key={op} value={op}>
-            {OPERATOR_LABELS[op]}
-          </option>
-        ))}
-      </SelectField>
-      {tag?.dataType === 'boolean' ? (
+      <div className="grid grid-cols-[76px_1fr] gap-1.5">
         <SelectField
-          aria-label="比较值"
-          value={String(predicate.value)}
-          onChange={(raw) => patchPredicate({ value: raw === 'true' })}
+          aria-label="比较运算符"
+          value={predicate.operator}
+          onChange={(op) => patchPredicate({ operator: op as ComparisonOperator })}
         >
-          <option value="true">true</option>
-          <option value="false">false</option>
+          {comparisonOperators.map((op) => (
+            <option key={op} value={op}>
+              {OPERATOR_LABELS[op]}
+            </option>
+          ))}
         </SelectField>
-      ) : (
-        <Input
-          aria-label="比较值"
-          type={tag?.dataType === 'number' ? 'number' : 'text'}
-          value={String(predicate.value)}
-          onChange={(event) =>
-            patchPredicate({ value: parsePredicateValue(event.target.value, predicate.tagId) })
-          }
-          className="h-8 bg-canvas px-2 text-xs tabular-nums"
-        />
-      )}
+        {tag?.dataType === 'boolean' ? (
+          <SelectField
+            aria-label="比较值"
+            value={String(predicate.value)}
+            onChange={(raw) => patchPredicate({ value: raw === 'true' })}
+          >
+            <option value="true">true</option>
+            <option value="false">false</option>
+          </SelectField>
+        ) : (
+          <Input
+            aria-label="比较值"
+            type={tag?.dataType === 'number' ? 'number' : 'text'}
+            value={String(predicate.value)}
+            onChange={(event) =>
+              patchPredicate({ value: parsePredicateValue(event.target.value, predicate.tagId) })
+            }
+            className="h-8 bg-canvas px-2 text-xs tabular-nums"
+          />
+        )}
+      </div>
     </div>
   );
 }

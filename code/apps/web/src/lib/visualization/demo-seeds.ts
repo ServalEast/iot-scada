@@ -8,6 +8,7 @@ import {
   type TelemetryValue,
 } from '@iot-scada/shared';
 
+export const DEMO_SEED_VERSION = 2;
 export const DEMO_CANVAS_ID = 'canvas_demo_chengdong';
 export const DEMO_DASHBOARD_ID = 'dashboard_demo_chengdong';
 export const DEMO_CANVAS_NAME = '城东污水处理站工艺流程图';
@@ -154,7 +155,7 @@ export function buildDemoCanvas(now: Date = new Date()): Canvas {
         category: 'industrial',
         kind: 'pipe_elbow',
         name: '进入曝气池弯管',
-        frame: { x: 760, y: 548, width: 130, height: 130 },
+        frame: { x: 756, y: 495, width: 128, height: 130 },
         semantic: { flow: 'tag_cd_inlet_flow' },
         common: {
           animations: [{ id: 'anim_flow_elbow', type: 'flow', speedTagId: 'tag_cd_inlet_flow' }],
@@ -267,7 +268,7 @@ export function buildDemoDashboard(now: Date = new Date()): Dashboard {
         id: 'panel_demo_stat_flow',
         type: 'stat',
         title: '进水流量',
-        layout: { x: 0, y: 0, w: 3, h: 4 },
+        layout: { x: 0, y: 0, w: 3, h: 3 },
         tagId: 'tag_cd_inlet_flow',
         unit: 'm³/h',
         precision: 1,
@@ -276,7 +277,7 @@ export function buildDemoDashboard(now: Date = new Date()): Dashboard {
         id: 'panel_demo_stat_cod',
         type: 'stat',
         title: '出水 COD',
-        layout: { x: 3, y: 0, w: 3, h: 4 },
+        layout: { x: 3, y: 0, w: 3, h: 3 },
         tagId: 'tag_cd_cod_mg_l',
         unit: 'mg/L',
         precision: 1,
@@ -286,7 +287,7 @@ export function buildDemoDashboard(now: Date = new Date()): Dashboard {
         id: 'panel_demo_gauge_do',
         type: 'gauge',
         title: '溶解氧',
-        layout: { x: 6, y: 0, w: 3, h: 4 },
+        layout: { x: 6, y: 0, w: 3, h: 3 },
         tagId: 'tag_cd_do_level',
         min: 0,
         max: 10,
@@ -296,7 +297,7 @@ export function buildDemoDashboard(now: Date = new Date()): Dashboard {
         id: 'panel_demo_stat_blower',
         type: 'stat',
         title: '鼓风机频率',
-        layout: { x: 9, y: 0, w: 3, h: 4 },
+        layout: { x: 9, y: 0, w: 3, h: 3 },
         tagId: 'tag_cd_blower_freq',
         unit: 'Hz',
         precision: 0,
@@ -305,14 +306,14 @@ export function buildDemoDashboard(now: Date = new Date()): Dashboard {
         id: 'panel_demo_scada',
         type: 'scada',
         title: '工艺流程总览',
-        layout: { x: 0, y: 4, w: 8, h: 10, minW: 4, minH: 6 },
+        layout: { x: 0, y: 3, w: 8, h: 12, minW: 4, minH: 8 },
         canvasId: DEMO_CANVAS_ID,
       },
       {
         id: 'panel_demo_chart_effluent',
         type: 'chart',
         title: '出水水质趋势',
-        layout: { x: 8, y: 4, w: 4, h: 10 },
+        layout: { x: 8, y: 3, w: 4, h: 12 },
         chartType: 'line',
         series: [
           { tagId: 'tag_cd_cod_mg_l', label: '出水 COD' },
@@ -324,7 +325,7 @@ export function buildDemoDashboard(now: Date = new Date()): Dashboard {
         id: 'panel_demo_table_tags',
         type: 'table',
         title: '关键点位状态',
-        layout: { x: 0, y: 14, w: 12, h: 6 },
+        layout: { x: 0, y: 15, w: 12, h: 6 },
         tagIds: [
           'tag_cd_inlet_flow',
           'tag_cd_sump_level',
