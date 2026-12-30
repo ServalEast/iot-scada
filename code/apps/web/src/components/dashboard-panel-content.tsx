@@ -247,11 +247,11 @@ function buildGaugeOption(
         type: 'gauge',
         startAngle: 90,
         endAngle: -270,
-        radius: '90%',
+        radius: '92%',
         min: panel.min,
         max: panel.max,
-        progress: { show: true, width: 8, roundCap: true, itemStyle: { color } },
-        axisLine: { roundCap: true, lineStyle: { width: 8, color: [[1, palette.grid]] } },
+        progress: { show: true, width: 6, roundCap: true, itemStyle: { color } },
+        axisLine: { roundCap: true, lineStyle: { width: 6, color: [[1, palette.grid]] } },
         axisTick: { show: false },
         splitLine: { show: false },
         axisLabel: { show: false },
@@ -261,10 +261,23 @@ function buildGaugeOption(
         detail: {
           valueAnimation: false,
           offsetCenter: [0, 0],
-          fontSize: 15,
-          fontWeight: 700,
-          color: palette.ink,
-          formatter: (raw: number) => `${raw.toFixed(1)}${panel.unit ?? ''}`,
+          formatter: (raw: number) =>
+            panel.unit
+              ? `{val|${raw.toFixed(1)}}\n{unit|${panel.unit}}`
+              : `{val|${raw.toFixed(1)}}`,
+          rich: {
+            val: {
+              fontSize: 13,
+              fontWeight: 700,
+              lineHeight: 15,
+              color: palette.ink,
+            },
+            unit: {
+              fontSize: 9,
+              lineHeight: 11,
+              color: palette.muted,
+            },
+          },
         },
         data: [{ value: value ?? 0 }],
       },

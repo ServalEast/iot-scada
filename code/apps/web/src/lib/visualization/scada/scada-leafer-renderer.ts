@@ -962,7 +962,9 @@ export async function createScadaLeaferController(
   const app = new App({
     view: host,
     fill: embedded ? theme.artboardBg : theme.stageBg,
-    tree: { type: 'viewport' },
+    // Keep pan/zoom viewport interaction only in edit mode; preview & embedded
+    // views stay strictly fit-to-container with no wheel scrolling or panning.
+    tree: editable ? { type: 'viewport' } : {},
     sky: {},
     editor: {
       pointSize: 8,

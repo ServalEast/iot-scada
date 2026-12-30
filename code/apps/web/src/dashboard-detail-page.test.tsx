@@ -98,7 +98,8 @@ describe('Dashboard detail page (/dashboards/:dashboardId)', () => {
     });
 
     // Scenario: pump fault stop drops inlet flow to zero.
-    await user.selectOptions(screen.getByLabelText('工况情景'), 'pump_fault');
+    await user.click(screen.getByRole('button', { name: '工况情景' }));
+    await user.click(await screen.findByRole('option', { name: '水泵故障停机' }));
     await waitFor(() => {
       expect(within(flow).getByText('0.0')).toBeInTheDocument();
     });

@@ -30,13 +30,15 @@ describe('SCADA Runtime Preview (/canvases/:canvasId?mode=preview)', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
 
     // Switch to effluent alarm scenario
-    await user.selectOptions(screen.getByLabelText('工况情景'), 'effluent_alarm');
+    await user.click(screen.getByRole('button', { name: '工况情景' }));
+    await user.click(await screen.findByRole('option', { name: '出水超标告警' }));
     const alarmBar = await screen.findByRole('status');
     expect(alarmBar).toHaveTextContent('出水 COD 仪表');
     expect(alarmBar).toHaveTextContent('出水超标');
 
     // Switch to pump fault scenario
-    await user.selectOptions(screen.getByLabelText('工况情景'), 'pump_fault');
+    await user.click(screen.getByRole('button', { name: '工况情景' }));
+    await user.click(await screen.findByRole('option', { name: '水泵故障停机' }));
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent('进水泵 P-01');
       expect(screen.getByRole('status')).toHaveTextContent('集水井');

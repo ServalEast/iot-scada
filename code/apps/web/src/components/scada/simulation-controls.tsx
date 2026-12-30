@@ -1,4 +1,5 @@
-import { ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { PLANT_SCENARIOS, type PlantScenarioId } from '@/lib/visualization';
 
@@ -9,8 +10,10 @@ export interface SimulationControlsProps {
   onToggleJitter?: () => void;
 }
 
+const ALARM_SCENARIOS = new Set<PlantScenarioId>(['effluent_alarm', 'pump_fault']);
+
 /**
- * Shared simulation toolbar controls (preset plant scenario selector with alarm
+ * Shared simulation toolbar controls (custom themed scenario dropdown with alarm
  * highlight + optional 2-second live jitter switch) reused across the SCADA
  * editor, runtime preview, and Dashboard header.
  */
@@ -20,39 +23,111 @@ export function SimulationControls({
   jitter,
   onToggleJitter,
 }: SimulationControlsProps) {
-  const isAlarmScenario = scenario === 'effluent_alarm' || scenario === 'pump_fault';
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const isAlarmScenario = ALARM_SCENARIOS.has(scenario);
+  const activeOption =
+    PLANT_SCENARIOS.find((option) => option.id === scenario) ?? PLANT_SCENARIOS[0]!;
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const handlePointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
 
   return (
     <>
-      <div className="relative inline-flex items-center">
-        <span
-          aria-hidden="true"
-          className={cn(
-            'pointer-events-none absolute left-2.5 top-1/2 size-2 -translate-y-1/2 rounded-full',
-            isAlarmScenario ? 'bg-danger' : 'bg-success',
-          )}
-        />
-        <select
+      <div ref={menuRef} className="relative">
+        <button
+          type="button"
           aria-label="工况情景"
-          value={scenario}
-          onChange={(event) => onScenarioChange(event.target.value as PlantScenarioId)}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          onClick={() => setOpen((prev) => !prev)}
           className={cn(
-            'h-8 appearance-none rounded-md border bg-surface py-0 pl-6 pr-7 text-xs font-medium leading-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'inline-flex h-8 items-center gap-2 rounded-md border bg-surface px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             isAlarmScenario
-              ? 'border-danger/60 bg-danger-soft text-danger-soft-foreground'
-              : 'border-line text-ink',
+              ? 'border-danger/60 bg-danger-soft text-danger-soft-foreground hover:bg-danger-soft/80'
+              : 'border-line text-ink hover:bg-subtle',
           )}
         >
-          {PLANT_SCENARIOS.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          aria-hidden="true"
-          className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted"
-        />
+          <span
+            aria-hidden="true"
+            className={cn(
+              'size-2 shrink-0 rounded-full',
+              isAlarmScenario ? 'bg-danger' : 'bg-success',
+            )}
+          />
+          <span className="whitespace-nowrap">{activeOption.label}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              'size-3.5 shrink-0 text-ink-muted transition-transform',
+              open && 'rotate-180',
+            )}
+          />
+        </button>
+
+        {open ? (
+          <div
+            role="listbox"
+            aria-label="选择工况情景"
+            className="absolute right-0 top-full z-40 mt-1.5 w-44 rounded-lg border border-line bg-surface p-1 shadow-lg"
+          >
+            {PLANT_SCENARIOS.map((option) => {
+              const selected = option.id === scenario;
+              const alarm = ALARM_SCENARIOS.has(option.id);
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => {
+                    onScenarioChange(option.id);
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    'flex h-8 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    selected
+                      ? alarm
+                        ? 'bg-danger-soft text-danger-soft-foreground'
+                        : 'bg-brand-soft text-brand-soft-foreground'
+                      : 'text-ink-secondary hover:bg-subtle hover:text-ink',
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'size-2 shrink-0 rounded-full',
+                        alarm ? 'bg-danger' : 'bg-success',
+                      )}
+                    />
+                    <span className="truncate">{option.label}</span>
+                  </span>
+                  {selected ? <Check aria-hidden="true" className="size-3.5 shrink-0" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
 
       {onToggleJitter !== undefined && jitter !== undefined ? (
@@ -67,18 +142,18 @@ export function SimulationControls({
           <span
             aria-hidden="true"
             className={cn(
-              'relative h-4 w-7 rounded-full transition-colors',
+              'relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors',
               jitter ? 'bg-success' : 'bg-subtle',
             )}
           >
             <span
               className={cn(
-                'absolute top-0.5 size-3 rounded-full bg-white transition-transform',
-                jitter ? 'translate-x-3.5' : 'translate-x-0.5',
+                'pointer-events-none absolute left-0.5 top-0.5 size-3 rounded-full bg-white shadow-xs transition-transform',
+                jitter ? 'translate-x-3' : 'translate-x-0',
               )}
             />
           </span>
-          2s 微波动
+          <span className="whitespace-nowrap">2s 微波动</span>
         </button>
       ) : null}
     </>
