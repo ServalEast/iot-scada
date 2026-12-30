@@ -3,6 +3,7 @@ import { AppShell } from '@/components/app-shell';
 import { RequireAuth } from '@/components/require-auth';
 import { AuthPage } from '@/pages/auth-page';
 import { CanvasesPage } from '@/pages/canvases-page';
+import { DashboardDetailPage } from '@/pages/dashboard-detail-page';
 import { DashboardsPage } from '@/pages/dashboards-page';
 import { DeviceDetailPage } from '@/pages/device-detail-page';
 import { GatewayDetailPage } from '@/pages/gateway-detail-page';
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="gateways/:gatewayId/devices/:deviceId" element={<DeviceDetailPage />} />
         <Route path="canvases" element={<CanvasesPage />} />
         <Route path="dashboards" element={<DashboardsPage />} />
+        <Route path="dashboards/:dashboardId" element={<DashboardDetailPage />} />
         <Route path="settings" element={<WorkspaceSettingsPage />} />
         <Route path="profile" element={<ProfilePage />} />
       </Route>
