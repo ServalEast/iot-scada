@@ -95,7 +95,7 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-surface">
+      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-line bg-surface">
         <div className="flex h-[52px] items-center gap-2 px-4">
           <div
             aria-hidden="true"
