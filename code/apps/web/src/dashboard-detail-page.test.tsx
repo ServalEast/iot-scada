@@ -17,17 +17,10 @@ vi.mock('echarts', () => ({
   })),
 }));
 
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 const DEMO_DASHBOARD_ID = 'dashboard_demo_chengdong';
 const DIALOG_NAME = '新增与配置面板（Panel）';
 
 beforeEach(() => {
-  vi.stubGlobal('ResizeObserver', ResizeObserverStub);
   setOptionMock.mockClear();
   const source = getSharedTelemetryDataSource();
   source.setJitterEnabled(false);

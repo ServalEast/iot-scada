@@ -40,6 +40,7 @@ export default tseslint.config(
         'warn',
         { allowConstantExport: true, allowExportNames: ['buttonVariants', 'badgeVariants'] },
       ],
+      'max-lines': ['warn', { max: 600, skipBlankLines: true, skipComments: true }],
       'no-restricted-syntax': [
         'error',
         {

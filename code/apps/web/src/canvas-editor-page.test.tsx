@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createLocalVisualizationRepository } from '@/lib/visualization';
 import { renderApp, stubWorkspace } from '@/test/app-harness';
 
@@ -11,16 +11,6 @@ vi.mock('echarts', () => ({
     dispose: vi.fn(),
   })),
 }));
-
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
-beforeEach(() => {
-  vi.stubGlobal('ResizeObserver', ResizeObserverStub);
-});
 
 const DEMO_CANVAS_ID = 'canvas_demo_chengdong';
 const DEMO_CANVAS_NAME = '城东污水处理站工艺流程图';
