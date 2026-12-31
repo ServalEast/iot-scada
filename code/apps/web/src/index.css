@@ -30,6 +30,18 @@
   --token-danger-soft: #fee2e2;
   --token-danger-soft-foreground: #dc2626;
 
+  /* Design tokens — SCADA canvas light theme set (synced with Penpot `light` set) */
+  --token-scada-stage: #e2e8f0;
+  --token-scada-artboard: #ffffff;
+  --token-scada-grid: #64748b29;
+  --token-scada-border: #94a3b8;
+  --token-scada-pipe-outer: #475569;
+  --token-scada-pipe-mid: #94a3b8;
+  --token-scada-pipe-sheen: #cbd5e1;
+  --token-scada-pipe-core: #ffffff8c;
+  --token-scada-flange-fill: #94a3b8;
+  --token-scada-flange-stroke: #475569;
+
   /* shadcn/ui semantic variables */
   --background: var(--token-bg-canvas);
   --foreground: var(--token-text-primary);
@@ -74,6 +86,18 @@
   --token-danger: #ef4444;
   --token-danger-soft: #450a0a;
   --token-danger-soft-foreground: #ef4444;
+
+  /* Design tokens — SCADA canvas dark theme set (synced with Penpot `dark` set) */
+  --token-scada-stage: #090e1a;
+  --token-scada-artboard: #0b1220;
+  --token-scada-grid: #94a3b829;
+  --token-scada-border: #475569;
+  --token-scada-pipe-outer: #0f172a;
+  --token-scada-pipe-mid: #334155;
+  --token-scada-pipe-sheen: #475569;
+  --token-scada-pipe-core: #ffffff29;
+  --token-scada-flange-fill: #64748b;
+  --token-scada-flange-stroke: #334155;
 
   color-scheme: dark;
 }
@@ -148,6 +172,10 @@
     -moz-appearance: none;
     appearance: none;
     background-image: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: normal;
   }
 
   select.appearance-none::picker-icon {

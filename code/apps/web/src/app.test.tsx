@@ -31,8 +31,15 @@ describe('App Shell', () => {
       'href',
       '/gateways',
     );
-    expect(within(nav).getByText('组态画布 · M3')).toHaveAttribute('aria-disabled', 'true');
-    expect(within(nav).getByText('图表大屏 · M3')).toHaveAttribute('aria-disabled', 'true');
+    expect(within(nav).getByRole('link', { name: '组态画布' })).toHaveAttribute(
+      'href',
+      '/canvases',
+    );
+    expect(within(nav).getByRole('link', { name: '图表大屏' })).toHaveAttribute(
+      'href',
+      '/dashboards',
+    );
+    expect(within(nav).queryByText(/· M3/)).not.toBeInTheDocument();
     expect(within(nav).getByText('告警通知 · M4')).toHaveAttribute('aria-disabled', 'true');
 
     // Top-right duplicated controls are removed before opening the user menu
@@ -75,6 +82,19 @@ describe('App Shell', () => {
 
     expect(requestsTo(stub.requests, 'GET', '/api/me')).toHaveLength(1);
     expect(requestsTo(stub.requests, 'GET', '/api/health')).toHaveLength(0);
+  });
+
+  it('navigates from the sidebar to the Canvases and Dashboards placeholder pages', async () => {
+    const user = userEvent.setup();
+    renderApp({ signedIn: true, route: '/' });
+
+    await user.click(await screen.findByRole('link', { name: '组态画布' }));
+    expect(await screen.findByRole('heading', { level: 1, name: '组态画布' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '组态画布' })).toHaveAttribute('aria-current', 'page');
+
+    await user.click(screen.getByRole('link', { name: '图表大屏' }));
+    expect(await screen.findByRole('heading', { level: 1, name: '图表大屏' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '图表大屏' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('navigates to members, settings, and profile from the bottom-left User dropdown', async () => {

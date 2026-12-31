@@ -34,6 +34,13 @@ export const workspacesQueryKey = ['workspaces'] as const;
 export const workspaceMembersQueryKey = (workspaceId: string) =>
   ['workspaces', workspaceId, 'members'] as const;
 
+/** React Query keys for Workspace-scoped visualization caches (Canvases & Dashboards). */
+export const visualizationQueryKeys = {
+  all: (workspaceId: string) => ['visualizations', workspaceId] as const,
+  canvases: (workspaceId: string) => ['visualizations', workspaceId, 'canvases'] as const,
+  dashboards: (workspaceId: string) => ['visualizations', workspaceId, 'dashboards'] as const,
+};
+
 const API_ERROR_MESSAGES: Record<string, string> = {
   unauthorized: '登录状态已失效，请重新登录',
   forbidden: '无权执行此操作（仅 Owner 可管理 Workspace）',
